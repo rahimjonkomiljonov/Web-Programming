@@ -15,6 +15,7 @@ on:
       - 'week9/**'
       - 'week10/**'
       - 'week11/**'
+      - 'week12/**'
       - '404.html'
       - 'assets/**'
       - 'group project/**'
