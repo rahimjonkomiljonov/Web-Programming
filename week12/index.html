@@ -38,7 +38,7 @@
       </article>
       <article class="card">
         <h3>Relevant ones in my personal page</h3>
-        <p>The Monday slides also ask for relevant examples in my personal page. My portfolio&rsquo;s skills and projects sections are already React components with <code>useState</code> (the filters, tabs and the details dialog), and its GitHub numbers are now fetched live with <code>useEffect</code>, with the old numbers as a fallback.</p>
+        <p>The slides of both classes also ask for relevant React elements in my personal page. My portfolio&rsquo;s skills and projects sections are already React components with <code>useState</code> (the filters, tabs and the details dialog), and for Friday its &ldquo;More on GitHub&rdquo; line is fetched live with <code>useEffect</code> (with a written fallback). Effects with cleanup also run the project dialog and the video previews.</p>
         <div class="actions"><a class="btn alt" href="https://rahimjonkomiljonov.github.io/portfolio/" target="_blank" rel="noopener noreferrer">Portfolio<span class="visually-hidden"> (opens in a new tab)</span></a></div>
       </article>
     </div>
@@ -339,7 +339,7 @@ export function WordCount() {
     </article>
 
     <h2 class="section-title">Friday practice: useEffect</h2>
-    <p>The code challenge, the three study-guide exercises and the practice from the last slide. Two of these call real APIs, so they need an internet connection.</p>
+    <p>The code challenge, the video-lecture challenge, the three study-guide exercises and the practice from the last slide. Three of these call real APIs, so they need an internet connection.</p>
     <article class="card fix">
       <header class="fix-head">
         <span class="fix-num">F1</span>
@@ -433,6 +433,92 @@ export default GitHubLookup;</code></pre>
     <article class="card fix">
       <header class="fix-head">
         <span class="fix-num">F2</span>
+        <h3>Video lecture challenge: GitHub profile with debounce</h3>
+        <span class="fix-audit">GitHubProfile.jsx</span>
+      </header>
+      <p><strong>Goal:</strong> a <code>GitHubProfile</code> component that fetches while the user types a username, with a loading indicator, avatar, name, repo count and bio, and a message for 404. Bonus: debounce the fetch by 500ms.</p>
+      <div class="diff">
+        <figure class="diff-side code">
+          <figcaption>Code <code>GitHubProfile.jsx</code></figcaption>
+          <pre><code>import { useEffect, useState } from &#x27;react&#x27;;
+
+// Friday video lecture challenge: GitHubProfile.
+//   the user types a username -&gt; when it changes, fetch https://api.github.com/users/{username}
+//   show a loading indicator, then avatar, name, public repo count and bio; a message for 404.
+//   BONUS: debounce by 500ms, so it does not fetch on every keystroke.
+function GitHubProfile() {
+  const [input, setInput] = useState(&#x27;&#x27;);
+  const [username, setUsername] = useState(&#x27;&#x27;); // follows `input` after 500ms without typing
+  const [result, setResult] = useState({ status: &#x27;idle&#x27; });
+
+  // Debounce: every keystroke starts a new timer, and the cleanup cancels the previous one.
+  useEffect(() =&gt; {
+    const timer = setTimeout(() =&gt; setUsername(input.trim()), 500);
+    return () =&gt; clearTimeout(timer);
+  }, [input]);
+
+  // Fetch whenever the debounced username changes; the cleanup aborts an unfinished request.
+  useEffect(() =&gt; {
+    if (!username) {
+      setResult({ status: &#x27;idle&#x27; });
+      return;
+    }
+    const controller = new AbortController();
+    setResult({ status: &#x27;loading&#x27; });
+
+    async function load() {
+      try {
+        const res = await fetch(`https://api.github.com/users/${encodeURIComponent(username)}`, { signal: controller.signal });
+        if (res.status === 404) return setResult({ status: &#x27;error&#x27;, message: `No GitHub user called &quot;${username}&quot; (404)` });
+        if (res.status === 403 || res.status === 429) return setResult({ status: &#x27;error&#x27;, message: &#x27;GitHub says too many requests right now. Try again in a few minutes.&#x27; });
+        if (!res.ok) return setResult({ status: &#x27;error&#x27;, message: `Request failed (${res.status})` });
+        setResult({ status: &#x27;ready&#x27;, user: await res.json() });
+      } catch (err) {
+        if (err.name !== &#x27;AbortError&#x27;) setResult({ status: &#x27;error&#x27;, message: &#x27;Network problem: check your connection.&#x27; });
+      }
+    }
+    load();
+
+    return () =&gt; controller.abort();
+  }, [username]);
+
+  const { status, user, message } = result;
+
+  return (
+    &lt;div className=&quot;card&quot;&gt;
+      &lt;label htmlFor=&quot;ghp-user&quot;&gt;GitHub username&lt;/label&gt;
+      &lt;input id=&quot;ghp-user&quot; value={input} onChange={(e) =&gt; setInput(e.target.value)} placeholder=&quot;Start typing, e.g. muxiddin19&quot; autoComplete=&quot;off&quot; spellCheck=&quot;false&quot; /&gt;
+      &lt;div aria-live=&quot;polite&quot;&gt;
+        {status === &#x27;idle&#x27; &amp;&amp; &lt;p className=&quot;muted&quot;&gt;The search starts half a second after you stop typing.&lt;/p&gt;}
+        {status === &#x27;loading&#x27; &amp;&amp; &lt;p className=&quot;muted&quot;&gt;Loading...&lt;/p&gt;}
+        {status === &#x27;error&#x27; &amp;&amp; &lt;p className=&quot;error&quot;&gt;{message}&lt;/p&gt;}
+        {status === &#x27;ready&#x27; &amp;&amp; (
+          &lt;div className=&quot;profile&quot;&gt;
+            &lt;img src={user.avatar_url} alt=&quot;&quot; width=&quot;64&quot; height=&quot;64&quot; /&gt;
+            &lt;div&gt;
+              &lt;h3&gt;{user.name || user.login}&lt;/h3&gt;
+              {user.bio &amp;&amp; &lt;p&gt;{user.bio}&lt;/p&gt;}
+              &lt;p className=&quot;muted&quot;&gt;{user.public_repos} public repos&lt;/p&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+        )}
+      &lt;/div&gt;
+    &lt;/div&gt;
+  );
+}
+
+export default GitHubProfile;</code></pre>
+        </figure>
+        <figure class="diff-side good">
+          <figcaption>Output <code>running</code></figcaption>
+          <div class="diff-out"><iframe src="practice/index.html?demo=github-debounce" title="Running output of Video lecture challenge: GitHub profile with debounce" loading="lazy" height="220" data-demo="github-debounce"></iframe></div>
+        </figure>
+      </div>
+      <p><strong>Result:</strong> the first effect waits 500ms and its cleanup cancels the timer on every new keystroke, so typing a name quickly sends one request. The second effect fetches the debounced name and aborts an unfinished request.</p>
+    </article>
+    <article class="card fix">
+      <header class="fix-head">
+        <span class="fix-num">F3</span>
         <h3>Page title sync</h3>
         <span class="fix-audit">TitleEditor.jsx</span>
       </header>
@@ -475,7 +561,7 @@ export default TitleEditor;</code></pre>
     </article>
     <article class="card fix">
       <header class="fix-head">
-        <span class="fix-num">F3</span>
+        <span class="fix-num">F4</span>
         <h3>Fetch a user from an API</h3>
         <span class="fix-audit">FetchUser.jsx</span>
       </header>
@@ -536,7 +622,7 @@ export default FetchUser;</code></pre>
     </article>
     <article class="card fix">
       <header class="fix-head">
-        <span class="fix-num">F4</span>
+        <span class="fix-num">F5</span>
         <h3>Stopwatch with cleanup</h3>
         <span class="fix-audit">Stopwatch.jsx</span>
       </header>
@@ -581,7 +667,7 @@ export default Stopwatch;</code></pre>
     </article>
     <article class="card fix">
       <header class="fix-head">
-        <span class="fix-num">F5</span>
+        <span class="fix-num">F6</span>
         <h3>Live character count with useEffect</h3>
         <span class="fix-audit">WordCount.jsx</span>
       </header>

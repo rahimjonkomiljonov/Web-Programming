@@ -8,6 +8,7 @@ import GitHubLookup from './components/GitHubLookup.jsx';
 import TitleEditor from './components/TitleEditor.jsx';
 import FetchUser from './components/FetchUser.jsx';
 import Stopwatch from './components/Stopwatch.jsx';
+import GitHubProfile from './components/GitHubProfile.jsx';
 
 // One entry per exercise. `from` says where in the course material it came from.
 export const demos = [
@@ -25,6 +26,8 @@ export const demos = [
     note: 'Only the text is state; the word count is calculated while rendering.' },
   { id: 'github-lookup', group: 'Friday · useEffect', from: 'Friday code challenge', title: 'GitHub user lookup', Demo: GitHubLookup,
     note: 'Fetches api.github.com/users/{name} on Search, with loading and 404 states, and aborts the previous request (bonus). Try “octocat” or “muxiddin19”.' },
+  { id: 'github-debounce', group: 'Friday · useEffect', from: 'Friday video lecture challenge', title: 'GitHub profile with debounce', Demo: GitHubProfile,
+    note: 'Fetches while you type, but only after 500ms without a keystroke (bonus). One effect debounces, a second one fetches.' },
   { id: 'title-sync', group: 'Friday · useEffect', from: 'Friday study guide · Exercise 1', title: 'Page title sync', Demo: TitleEditor,
     note: 'An effect sets document.title; its cleanup puts the old title back.' },
   { id: 'fetch-user', group: 'Friday · useEffect', from: 'Friday study guide · Exercise 2', title: 'Fetch a user on mount', Demo: FetchUser,
