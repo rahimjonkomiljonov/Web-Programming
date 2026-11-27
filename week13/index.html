@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f6f1e7">
+  <title>Week 13 | React forms</title>
+  <link rel="preload" href="../assets/fonts/BricolageGrotesque.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/IBMPlexSans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/frame.css">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true">WP</span>Web Programming</a>
+    <div class="crumbs" role="navigation" aria-label="Breadcrumb">
+      <span aria-current="page">Week 13</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="page-head">
+      <p class="eyebrow">K0126002 &middot; Week 13 &middot; Controlled components</p>
+      <h1>React <span class="marker">forms</span></h1>
+      <p class="intro">The homework app, the code challenge, the study-guide and video-lecture exercises, and a form on my personal page. The apps are built with Vite and React; the built pages are in this folder and the source is in <code>week13/source</code>.</p>
+    </div>
+
+    <h2 class="section-title">Homework</h2>
+    <div>
+      <article class="card">
+        <h3>Student profile editor</h3>
+        <p>Name, student ID (exactly 10 digits), major (dropdown), year (radio buttons), bio with a live counter (under 200 characters) and a photo with a preview, all required. A valid submit shows a profile preview card. Stretch goal done: skills as tags (Enter to add, &times; to remove). It has its own repository with several commits and a GitHub Pages deployment.</p>
+        <div class="actions"><a class="btn alt" href="profile-editor/index.html">Live app</a><a class="btn alt" href="https://github.com/rahimjonkomiljonov/webpro-profile-editor" target="_blank" rel="noopener noreferrer">Repository<span class="visually-hidden"> (opens in a new tab)</span></a></div>
+      </article>
+      <article class="card">
+        <h3>A React form on my personal page</h3>
+        <p>My portfolio&rsquo;s contact section now has a controlled React form with validation, a character counter and linked error messages. The site has no server, so a valid message opens in the visitor&rsquo;s email app, ready to send.</p>
+        <div class="actions"><a class="btn alt" href="https://rahimjonkomiljonov.github.io/portfolio/#contact" target="_blank" rel="noopener noreferrer">Portfolio contact<span class="visually-hidden"> (opens in a new tab)</span></a><a class="btn alt" href="https://github.com/rahimjonkomiljonov/portfolio/blob/main/react/src/Contact.jsx" target="_blank" rel="noopener noreferrer">Source<span class="visually-hidden"> (opens in a new tab)</span></a></div>
+      </article>
+    </div>
+
+    <h2 class="section-title">Practice: React forms</h2>
+    <p>The code challenge, the three study-guide exercises and the video-lecture challenge. The code is copied from the component files (some of them share a small <code>Field.jsx</code> for the label and error message); the output on the right is the real component running.</p>
+    <article class="card fix">
+      <header class="fix-head">
+        <span class="fix-num">E1</span>
+        <h3>Code challenge: multi-step registration</h3>
+        <span class="fix-audit">RegistrationWizard.jsx</span>
+      </header>
+      <p><strong>Goal:</strong> a three-step wizard (personal info, account, preferences with a review) that validates each step, keeps <strong>Next</strong> disabled until the step is valid, shows &ldquo;Step 2 of 3&rdquo;, keeps the data on <strong>Previous</strong> and logs the whole form object on the final submit.</p>
+      <div class="diff">
+        <figure class="diff-side code">
+          <figcaption>Code <code>RegistrationWizard.jsx</code></figcaption>
+          <pre><code>import { useState } from &#x27;react&#x27;;
+import Field from &#x27;./Field.jsx&#x27;;
+
+// Code challenge: a 3-step registration wizard.
+//   1. Personal info: name (min 2), email (regex)
+//   2. Account: username (min 3, no spaces), password (min 8), confirm (must match)
+//   3. Preferences: role (radio), newsletter (checkbox), read-only review
+// Next stays disabled until the step is valid, Previous keeps the data, and the final
+// submit logs the whole form object to the console.
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const ROLES = [&#x27;Student&#x27;, &#x27;TA&#x27;, &#x27;Instructor&#x27;];
+const EMPTY = { name: &#x27;&#x27;, email: &#x27;&#x27;, username: &#x27;&#x27;, password: &#x27;&#x27;, confirm: &#x27;&#x27;, role: &#x27;Student&#x27;, newsletter: false };
+
+// Errors are worked out from the form while rendering: no extra state to keep in sync.
+function validateStep(step, f) {
+  const errors = {};
+  if (step === 1) {
+    if (f.name.trim().length &lt; 2) errors.name = &#x27;Name needs at least 2 characters.&#x27;;
+    if (!EMAIL.test(f.email)) errors.email = &#x27;Enter a valid email address.&#x27;;
+  }
+  if (step === 2) {
+    if (f.username.length &lt; 3) errors.username = &#x27;Username needs at least 3 characters.&#x27;;
+    else if (/\s/.test(f.username)) errors.username = &#x27;Username cannot contain spaces.&#x27;;
+    if (f.password.length &lt; 8) errors.password = &#x27;Password needs at least 8 characters.&#x27;;
+    if (!f.confirm || f.confirm !== f.password) errors.confirm = &#x27;Passwords must match.&#x27;;
+  }
+  return errors;
+}
+
+function RegistrationWizard() {
+  const [step, setStep] = useState(1);
+  const [form, setForm] = useState(EMPTY); // one object for all three steps, so going back loses nothing
+  const [touched, setTouched] = useState({});
+  const [done, setDone] = useState(false);
+
+  const errors = validateStep(step, form);
+  const valid = Object.keys(errors).length === 0;
+
+  function handleChange(e) {
+    const { name, value, type, checked } = e.target;
+    setForm((prev) =&gt; ({ ...prev, [name]: type === &#x27;checkbox&#x27; ? checked : value }));
+  }
+
+  // props shared by every text field; an error appears only after the field has been left
+  const bind = (name) =&gt; ({
+    id: `reg-${name}`,
+    name,
+    value: form[name],
+    onChange: handleChange,
+    onBlur: () =&gt; setTouched((t) =&gt; ({ ...t, [name]: true })),
+    error: touched[name] ? errors[name] : undefined,
+  });
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    if (!valid) return;
+    if (step &lt; 3) {
+      setStep(step + 1);
+      return;
+    }
+    console.log(form); // the task asks for the full object (a real app would never log a password)
+    setDone(true);
+  }
+
+  if (done) {
+    return (
+      &lt;div className=&quot;card&quot; role=&quot;status&quot;&gt;
+        &lt;h3&gt;Registration complete&lt;/h3&gt;
+        &lt;p&gt;Thank you, {form.name}. The full form object was written to the browser console.&lt;/p&gt;
+        &lt;button type=&quot;button&quot; onClick={() =&gt; { setForm(EMPTY); setTouched({}); setStep(1); setDone(false); }}&gt;Start again&lt;/button&gt;
+      &lt;/div&gt;
+    );
+  }
+
+  return (
+    &lt;form className=&quot;card&quot; onSubmit={handleSubmit} noValidate&gt;
+      &lt;p className=&quot;step&quot; aria-live=&quot;polite&quot;&gt;Step {step} of 3&lt;/p&gt;
+      &lt;progress value={step} max=&quot;3&quot; aria-label=&quot;Registration progress&quot; /&gt;
+
+      {step === 1 &amp;&amp; (
+        &lt;&gt;
+          &lt;Field {...bind(&#x27;name&#x27;)} label=&quot;Name&quot; autoComplete=&quot;name&quot; /&gt;
+          &lt;Field {...bind(&#x27;email&#x27;)} label=&quot;Email&quot; type=&quot;email&quot; autoComplete=&quot;email&quot; /&gt;
+        &lt;/&gt;
+      )}
+
+      {step === 2 &amp;&amp; (
+        &lt;&gt;
+          &lt;Field {...bind(&#x27;username&#x27;)} label=&quot;Username&quot; autoComplete=&quot;off&quot; /&gt;
+          &lt;Field {...bind(&#x27;password&#x27;)} label=&quot;Password&quot; type=&quot;password&quot; autoComplete=&quot;new-password&quot; /&gt;
+          &lt;Field {...bind(&#x27;confirm&#x27;)} label=&quot;Confirm password&quot; type=&quot;password&quot; autoComplete=&quot;new-password&quot; /&gt;
+        &lt;/&gt;
+      )}
+
+      {step === 3 &amp;&amp; (
+        &lt;&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Role&lt;/legend&gt;
+            {ROLES.map((role) =&gt; (
+              &lt;label key={role} className=&quot;choice&quot;&gt;
+                &lt;input type=&quot;radio&quot; name=&quot;role&quot; value={role} checked={form.role === role} onChange={handleChange} /&gt; {role}
+              &lt;/label&gt;
+            ))}
+          &lt;/fieldset&gt;
+          &lt;label className=&quot;choice&quot;&gt;
+            &lt;input type=&quot;checkbox&quot; name=&quot;newsletter&quot; checked={form.newsletter} onChange={handleChange} /&gt; Subscribe to the newsletter
+          &lt;/label&gt;
+          &lt;h3 className=&quot;review-title&quot;&gt;Review&lt;/h3&gt;
+          &lt;dl className=&quot;summary&quot;&gt;
+            &lt;dt&gt;Name&lt;/dt&gt;&lt;dd&gt;{form.name}&lt;/dd&gt;
+            &lt;dt&gt;Email&lt;/dt&gt;&lt;dd&gt;{form.email}&lt;/dd&gt;
+            &lt;dt&gt;Username&lt;/dt&gt;&lt;dd&gt;{form.username}&lt;/dd&gt;
+            &lt;dt&gt;Password&lt;/dt&gt;&lt;dd&gt;{&#x27;•&#x27;.repeat(form.password.length)} (hidden)&lt;/dd&gt;
+            &lt;dt&gt;Role&lt;/dt&gt;&lt;dd&gt;{form.role}&lt;/dd&gt;
+            &lt;dt&gt;Newsletter&lt;/dt&gt;&lt;dd&gt;{form.newsletter ? &#x27;Yes&#x27; : &#x27;No&#x27;}&lt;/dd&gt;
+          &lt;/dl&gt;
+        &lt;/&gt;
+      )}
+
+      &lt;div className=&quot;buttons&quot;&gt;
+        {step &gt; 1 &amp;&amp; &lt;button type=&quot;button&quot; className=&quot;ghost&quot; onClick={() =&gt; setStep(step - 1)}&gt;Previous&lt;/button&gt;}
+        {/* the keys stop React reusing one button for both, which would submit on the last &quot;Next&quot; click */}
+        {step &lt; 3 ? (
+          &lt;button key=&quot;next&quot; type=&quot;submit&quot; disabled={!valid}&gt;Next&lt;/button&gt;
+        ) : (
+          &lt;button key=&quot;submit&quot; type=&quot;submit&quot;&gt;Submit registration&lt;/button&gt;
+        )}
+      &lt;/div&gt;
+    &lt;/form&gt;
+  );
+}
+
+export default RegistrationWizard;</code></pre>
+        </figure>
+        <figure class="diff-side good">
+          <figcaption>Output <code>running</code></figcaption>
+          <div class="diff-out"><iframe src="practice/index.html?demo=wizard" title="Running output of Code challenge: multi-step registration" loading="lazy" height="260" data-demo="wizard"></iframe></div>
+        </figure>
+      </div>
+      <p><strong>Result:</strong> one state object holds all three steps, so going back loses nothing. The errors are worked out from that state while rendering. The password is masked in the review.</p>
+    </article>
+    <article class="card fix">
+      <header class="fix-head">
+        <span class="fix-num">E2</span>
+        <h3>Live character counter</h3>
+        <span class="fix-audit">BioCounter.jsx</span>
+      </header>
+      <p><strong>Goal:</strong> a controlled textarea with a maximum of 200 characters, a live &ldquo;X / 200&rdquo; counter, disabled when the limit is reached.</p>
+      <div class="diff">
+        <figure class="diff-side code">
+          <figcaption>Code <code>BioCounter.jsx</code></figcaption>
+          <pre><code>import { useState } from &#x27;react&#x27;;
+
+// Study guide, exercise 1: a controlled textarea with a maximum of 200 characters, a live
+// &quot;X / 200&quot; counter, and the textarea disabled once the limit is reached.
+const MAX = 200;
+
+function BioCounter() {
+  const [bio, setBio] = useState(&#x27;&#x27;);
+  const full = bio.length &gt;= MAX;
+
+  return (
+    &lt;div className=&quot;card&quot;&gt;
+      &lt;label htmlFor=&quot;bio-text&quot;&gt;Your bio&lt;/label&gt;
+      &lt;textarea
+        id=&quot;bio-text&quot;
+        rows=&quot;4&quot;
+        value={bio}
+        disabled={full}
+        onChange={(e) =&gt; setBio(e.target.value.slice(0, MAX))}
+        aria-describedby=&quot;bio-count&quot;
+        placeholder=&quot;Tell us about yourself&quot;
+      /&gt;
+      &lt;p id=&quot;bio-count&quot; className={MAX - bio.length &lt; 20 ? &#x27;count low&#x27; : &#x27;count&#x27;}&gt;
+        {bio.length} / {MAX}
+      &lt;/p&gt;
+      {/* a disabled box cannot be edited, so these buttons are the way back */}
+      {full &amp;&amp; (
+        &lt;div role=&quot;status&quot;&gt;
+          &lt;p&gt;You reached the limit.&lt;/p&gt;
+          &lt;div className=&quot;buttons&quot;&gt;
+            &lt;button type=&quot;button&quot; onClick={() =&gt; setBio(bio.slice(0, -20))}&gt;Remove last 20 characters&lt;/button&gt;
+            &lt;button type=&quot;button&quot; className=&quot;ghost&quot; onClick={() =&gt; setBio(&#x27;&#x27;)}&gt;Clear&lt;/button&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+      )}
+    &lt;/div&gt;
+  );
+}
+
+export default BioCounter;</code></pre>
+        </figure>
+        <figure class="diff-side good">
+          <figcaption>Output <code>running</code></figcaption>
+          <div class="diff-out"><iframe src="practice/index.html?demo=bio-counter" title="Running output of Live character counter" loading="lazy" height="260" data-demo="bio-counter"></iframe></div>
+        </figure>
+      </div>
+      <p><strong>Result:</strong> it disables itself at 200. Because a disabled box cannot be edited, I added two buttons to remove some text or clear it.</p>
+    </article>
+    <article class="card fix">
+      <header class="fix-head">
+        <span class="fix-num">E3</span>
+        <h3>Contact form with validation</h3>
+        <span class="fix-audit">ContactForm.jsx</span>
+      </header>
+      <p><strong>Goal:</strong> name, email and message, validated on submit with an error next to each field; after a successful submit, a thank-you message and a reset form.</p>
+      <div class="diff">
+        <figure class="diff-side code">
+          <figcaption>Code <code>ContactForm.jsx</code></figcaption>
+          <pre><code>import { useState } from &#x27;react&#x27;;
+import Field from &#x27;./Field.jsx&#x27;;
+
+// Study guide, exercise 2: name, email and message, validated on submit, with an error next
+// to each field. After a successful submit: a &quot;Thank you&quot; message and an empty form.
+const EMPTY = { name: &#x27;&#x27;, email: &#x27;&#x27;, message: &#x27;&#x27; };
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function validate(f) {
+  const errors = {};
+  if (!f.name.trim()) errors.name = &#x27;Name is required.&#x27;;
+  if (!f.email.trim()) errors.email = &#x27;Email is required.&#x27;;
+  else if (!EMAIL.test(f.email)) errors.email = &#x27;Enter a valid email address.&#x27;;
+  if (!f.message.trim()) errors.message = &#x27;Message is required.&#x27;;
+  return errors;
+}
+
+function ContactForm() {
+  const [form, setForm] = useState(EMPTY);
+  const [errors, setErrors] = useState({});
+  const [thanks, setThanks] = useState(&#x27;&#x27;);
+
+  // one handler for every field, using e.target.name
+  function handleChange(e) {
+    const { name, value } = e.target;
+    setForm((prev) =&gt; ({ ...prev, [name]: value }));
+    setErrors((prev) =&gt; ({ ...prev, [name]: undefined })); // hide the old error while fixing it
+    setThanks(&#x27;&#x27;);
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault(); // stop the page from reloading
+    const found = validate(form);
+    setErrors(found);
+    if (Object.keys(found).length &gt; 0) return;
+    setThanks(`Thank you, ${form.name.trim()}! We will be in touch.`);
+    setForm(EMPTY); // reset the form
+  }
+
+  const bind = (name) =&gt; ({ id: `contact-${name}`, name, value: form[name], onChange: handleChange, error: errors[name] });
+
+  return (
+    &lt;form className=&quot;card&quot; onSubmit={handleSubmit} noValidate&gt;
+      &lt;Field {...bind(&#x27;name&#x27;)} label=&quot;Name&quot; autoComplete=&quot;name&quot; /&gt;
+      &lt;Field {...bind(&#x27;email&#x27;)} label=&quot;Email&quot; type=&quot;email&quot; autoComplete=&quot;email&quot; /&gt;
+      &lt;Field {...bind(&#x27;message&#x27;)} label=&quot;Message&quot; as=&quot;textarea&quot; rows=&quot;3&quot; /&gt;
+      &lt;button type=&quot;submit&quot;&gt;Send&lt;/button&gt;
+      &lt;p className=&quot;success&quot; role=&quot;status&quot;&gt;{thanks}&lt;/p&gt;
+    &lt;/form&gt;
+  );
+}
+
+export default ContactForm;</code></pre>
+        </figure>
+        <figure class="diff-side good">
+          <figcaption>Output <code>running</code></figcaption>
+          <div class="diff-out"><iframe src="practice/index.html?demo=contact" title="Running output of Contact form with validation" loading="lazy" height="260" data-demo="contact"></iframe></div>
+        </figure>
+      </div>
+      <p><strong>Result:</strong> one <code>handleChange</code> serves all three fields, <code>e.preventDefault()</code> stops the reload, and an empty errors object means the form is valid.</p>
+    </article>
+    <article class="card fix">
+      <header class="fix-head">
+        <span class="fix-num">E4</span>
+        <h3>Skills checklist with counter</h3>
+        <span class="fix-audit">SkillPicker.jsx</span>
+      </header>
+      <p><strong>Goal:</strong> six programming skills as checkboxes, a live count of the selected ones and a warning above three.</p>
+      <div class="diff">
+        <figure class="diff-side code">
+          <figcaption>Code <code>SkillPicker.jsx</code></figcaption>
+          <pre><code>import { useState } from &#x27;react&#x27;;
+
+// Study guide, exercise 3: six skills as checkboxes, a live counter of the selected ones and
+// a warning when more than three are selected.
+const SKILLS = [&#x27;HTML&#x27;, &#x27;CSS&#x27;, &#x27;JavaScript&#x27;, &#x27;React&#x27;, &#x27;Node.js&#x27;, &#x27;Python&#x27;];
+const LIMIT = 3;
+
+function SkillPicker() {
+  const [selected, setSelected] = useState([]);
+
+  function toggle(skill, checked) {
+    // a new array every time: spread to add, filter to remove
+    setSelected((prev) =&gt; (checked ? [...prev, skill] : prev.filter((s) =&gt; s !== skill)));
+  }
+
+  return (
+    &lt;fieldset className=&quot;card&quot;&gt;
+      &lt;legend&gt;Pick your skills&lt;/legend&gt;
+      {SKILLS.map((skill) =&gt; (
+        &lt;label key={skill} className=&quot;choice&quot;&gt;
+          &lt;input type=&quot;checkbox&quot; checked={selected.includes(skill)} onChange={(e) =&gt; toggle(skill, e.target.checked)} /&gt; {skill}
+        &lt;/label&gt;
+      ))}
+      &lt;p className=&quot;count&quot; aria-live=&quot;polite&quot;&gt;Selected: {selected.length} / {LIMIT}&lt;/p&gt;
+      &lt;p className=&quot;error&quot; role=&quot;alert&quot;&gt;{selected.length &gt; LIMIT ? &#x27;Please select at most 3 skills.&#x27; : &#x27;&#x27;}&lt;/p&gt;
+    &lt;/fieldset&gt;
+  );
+}
+
+export default SkillPicker;</code></pre>
+        </figure>
+        <figure class="diff-side good">
+          <figcaption>Output <code>running</code></figcaption>
+          <div class="diff-out"><iframe src="practice/index.html?demo=skills" title="Running output of Skills checklist with counter" loading="lazy" height="260" data-demo="skills"></iframe></div>
+        </figure>
+      </div>
+      <p><strong>Result:</strong> the selected skills are an array in state, updated with spread and <code>filter</code>. The warning appears from the fourth skill.</p>
+    </article>
+    <article class="card fix">
+      <header class="fix-head">
+        <span class="fix-num">E5</span>
+        <h3>Video lecture challenge: course feedback form</h3>
+        <span class="fix-audit">CourseFeedback.jsx</span>
+      </header>
+      <p><strong>Goal:</strong> name, an 8-digit student ID, a star rating, optional topic checkboxes and comments (max 300 with a live count); validate on submit and thank the student by name. Bonus: disable the submit button while a required field is empty.</p>
+      <div class="diff">
+        <figure class="diff-side code">
+          <figcaption>Code <code>CourseFeedback.jsx</code></figcaption>
+          <pre><code>import { useState } from &#x27;react&#x27;;
+import Field from &#x27;./Field.jsx&#x27;;
+
+// Video lecture challenge: a course feedback form.
+//   name (required), student ID (number input, 8 digits, required), rating (radio, required),
+//   topics covered well (checkboxes, optional), comments (max 300 with a live count).
+//   On submit: validate, then thank the student by name.
+//   Bonus: the submit button is disabled while a required field is empty.
+const RATINGS = [5, 4, 3];
+const TOPICS = [&#x27;HTML&#x27;, &#x27;CSS&#x27;, &#x27;JavaScript&#x27;, &#x27;Git&#x27;, &#x27;React&#x27;];
+const MAX = 300;
+const EMPTY = { name: &#x27;&#x27;, studentId: &#x27;&#x27;, rating: &#x27;&#x27;, topics: [], comments: &#x27;&#x27; };
+
+function CourseFeedback() {
+  const [form, setForm] = useState(EMPTY);
+  const [errors, setErrors] = useState({});
+  const [sent, setSent] = useState(false);
+
+  const missing = !form.name.trim() || !form.studentId || !form.rating; // derived, not stored
+
+  function handleChange(e) {
+    const { name, value, type, checked } = e.target;
+    setForm((prev) =&gt; {
+      if (type === &#x27;checkbox&#x27;) {
+        return { ...prev, topics: checked ? [...prev.topics, value] : prev.topics.filter((t) =&gt; t !== value) };
+      }
+      return { ...prev, [name]: value };
+    });
+    setErrors((prev) =&gt; ({ ...prev, [name]: undefined }));
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    const found = {};
+    if (!form.name.trim()) found.name = &#x27;Name is required.&#x27;;
+    if (!/^\d{8}$/.test(form.studentId)) found.studentId = &#x27;The student ID must be exactly 8 digits.&#x27;;
+    if (!form.rating) found.rating = &#x27;Choose a rating.&#x27;;
+    setErrors(found);
+    if (Object.keys(found).length === 0) setSent(true);
+  }
+
+  if (sent) {
+    return (
+      &lt;div className=&quot;card&quot; role=&quot;status&quot;&gt;
+        &lt;h3&gt;Thank you, {form.name.trim()}!&lt;/h3&gt;
+        &lt;p&gt;Your feedback was received.&lt;/p&gt;
+        &lt;button type=&quot;button&quot; onClick={() =&gt; { setForm(EMPTY); setSent(false); }}&gt;Give more feedback&lt;/button&gt;
+      &lt;/div&gt;
+    );
+  }
+
+  return (
+    &lt;form className=&quot;card&quot; onSubmit={handleSubmit} noValidate&gt;
+      &lt;Field id=&quot;fb-name&quot; name=&quot;name&quot; label=&quot;Student name&quot; value={form.name} onChange={handleChange} error={errors.name} autoComplete=&quot;name&quot; /&gt;
+      &lt;Field id=&quot;fb-id&quot; name=&quot;studentId&quot; label=&quot;Student ID&quot; type=&quot;number&quot; inputMode=&quot;numeric&quot; hint=&quot;8 digits&quot; value={form.studentId} onChange={handleChange} error={errors.studentId} /&gt;
+
+      &lt;fieldset aria-describedby={errors.rating ? &#x27;fb-rating-error&#x27; : undefined}&gt;
+        &lt;legend&gt;Rating&lt;/legend&gt;
+        {RATINGS.map((n) =&gt; (
+          &lt;label key={n} className=&quot;choice&quot;&gt;
+            &lt;input type=&quot;radio&quot; name=&quot;rating&quot; value={n} checked={form.rating === String(n)} onChange={handleChange} /&gt;
+            &lt;span aria-hidden=&quot;true&quot;&gt;{&#x27;⭐&#x27;.repeat(n)}&lt;/span&gt;
+            &lt;span className=&quot;sr-only&quot;&gt;{n} stars&lt;/span&gt;
+          &lt;/label&gt;
+        ))}
+        {errors.rating &amp;&amp; &lt;p id=&quot;fb-rating-error&quot; className=&quot;error&quot;&gt;{errors.rating}&lt;/p&gt;}
+      &lt;/fieldset&gt;
+
+      &lt;fieldset&gt;
+        &lt;legend&gt;Topics covered well (optional)&lt;/legend&gt;
+        {TOPICS.map((topic) =&gt; (
+          &lt;label key={topic} className=&quot;choice&quot;&gt;
+            &lt;input type=&quot;checkbox&quot; name=&quot;topics&quot; value={topic} checked={form.topics.includes(topic)} onChange={handleChange} /&gt; {topic}
+          &lt;/label&gt;
+        ))}
+      &lt;/fieldset&gt;
+
+      &lt;Field id=&quot;fb-comments&quot; name=&quot;comments&quot; label=&quot;Comments&quot; as=&quot;textarea&quot; rows=&quot;3&quot; maxLength={MAX} hint={`${form.comments.length} / ${MAX}`} value={form.comments} onChange={handleChange} /&gt;
+
+      &lt;button type=&quot;submit&quot; disabled={missing}&gt;Send feedback&lt;/button&gt;
+      {missing &amp;&amp; &lt;p className=&quot;hint&quot;&gt;Fill in your name, student ID and a rating to send.&lt;/p&gt;}
+    &lt;/form&gt;
+  );
+}
+
+export default CourseFeedback;</code></pre>
+        </figure>
+        <figure class="diff-side good">
+          <figcaption>Output <code>running</code></figcaption>
+          <div class="diff-out"><iframe src="practice/index.html?demo=feedback" title="Running output of Video lecture challenge: course feedback form" loading="lazy" height="260" data-demo="feedback"></iframe></div>
+        </figure>
+      </div>
+      <p><strong>Result:</strong> the button stays disabled until name, ID and rating are filled; an ID that is not exactly 8 digits shows an error. The bonus is done.</p>
+    </article>
+  </main>
+  <script src="frames.js" defer></script>
+  <script src="../site-nav.js" defer></script>
+</body>
+</html>
