@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f6f1e7">
-  <title>Week 13 | React forms</title>
+  <title>Week 13 | React forms and routing</title>
   <link rel="preload" href="../assets/fonts/BricolageGrotesque.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../assets/fonts/IBMPlexSans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../assets/frame.css">
@@ -19,9 +19,9 @@
   </header>
   <main class="wrap">
     <div class="page-head">
-      <p class="eyebrow">K0126002 &middot; Week 13 &middot; Controlled components</p>
-      <h1>React <span class="marker">forms</span></h1>
-      <p class="intro">The homework app, the code challenge, the study-guide and video-lecture exercises, and a form on my personal page. The apps are built with Vite and React; the built pages are in this folder and the source is in <code>week13/source</code>.</p>
+      <p class="eyebrow">K0126002 &middot; Week 13 &middot; Controlled components and React Router</p>
+      <h1>React <span class="marker">forms</span> &amp; routing</h1>
+      <p class="intro">The homework apps, the code challenges, the study-guide and video-lecture exercises, and a form on my personal page. The apps are built with Vite and React; the built pages are in this folder and the source is in <code>week13/source</code>.</p>
     </div>
 
     <h2 class="section-title">Homework</h2>
@@ -35,6 +35,14 @@
         <h3>A React form on my personal page</h3>
         <p>My portfolio&rsquo;s contact section now has a controlled React form with validation, a character counter and linked error messages. The site has no server, so a valid message opens in the visitor&rsquo;s email app, ready to send.</p>
         <div class="actions"><a class="btn alt" href="https://rahimjonkomiljonov.github.io/portfolio/#contact" target="_blank" rel="noopener noreferrer">Portfolio contact<span class="visually-hidden"> (opens in a new tab)</span></a><a class="btn alt" href="https://github.com/rahimjonkomiljonov/portfolio/blob/main/react/src/Contact.jsx" target="_blank" rel="noopener noreferrer">Source<span class="visually-hidden"> (opens in a new tab)</span></a></div>
+      </article>
+    </div>
+
+    <div>
+      <article class="card">
+        <h3>Portfolio as a React Router app</h3>
+        <p>My portfolio rebuilt as a single-page app with React Router v6: Home, About, Projects and Contact share one layout with <code>NavLink</code> navigation; each project has a <code>/projects/:id</code> page; the data is in <code>data.js</code>; the contact form is controlled and logs to the console. It also covers the four-page portfolio code challenge (stats, photo, tech filter, Back button, 404).</p>
+        <div class="actions"><a class="btn alt" href="https://rahimjonkomiljonov.github.io/webpro-router-portfolio/" target="_blank" rel="noopener noreferrer">Live site<span class="visually-hidden"> (opens in a new tab)</span></a><a class="btn alt" href="https://github.com/rahimjonkomiljonov/webpro-router-portfolio" target="_blank" rel="noopener noreferrer">Repository<span class="visually-hidden"> (opens in a new tab)</span></a></div>
       </article>
     </div>
 
@@ -471,6 +479,361 @@ export default CourseFeedback;</code></pre>
         </figure>
       </div>
       <p><strong>Result:</strong> the button stays disabled until name, ID and rating are filled; an ID that is not exactly 8 digits shows an error. The bonus is done.</p>
+    </article>
+
+    <h2 class="section-title">Practice: React Router</h2>
+    <p>The course catalog challenge from the video lecture and the four study-guide exercises, each with a running demo. In the demos a bar shows the current route where it helps.</p>
+    <article class="card fix">
+      <header class="fix-head">
+        <span class="fix-num">R1</span>
+        <h3>Practice challenge: course catalog</h3>
+        <span class="fix-audit">App.jsx</span>
+      </header>
+      <p><strong>Goal:</strong> an app with <code>/</code>, <code>/courses</code> (five courses), <code>/courses/:id</code>, <code>/about</code> and a 404 page with a link home. Bonus: a navbar that highlights the active link.</p>
+      <div class="diff">
+        <figure class="diff-side code">
+          <figcaption>Code <code>App.jsx</code></figcaption>
+          <pre><code>import { HashRouter, Routes, Route, NavLink, Link, Outlet, useParams } from &#x27;react-router-dom&#x27;;
+import { courses } from &#x27;./courses.js&#x27;;
+
+// Video lecture challenge: a course catalog.
+//   /  home      /courses  list      /courses/:id  detail      /about      *  404
+//   Bonus: a navbar that highlights the active link (NavLink).
+
+// When the Week 13 page embeds this app it adds ?demo=catalog, which hides the site chrome.
+const embedded = new URLSearchParams(window.location.search).has(&#x27;demo&#x27;);
+if (embedded) document.documentElement.classList.add(&#x27;embed&#x27;);
+
+function Layout() {
+  return (
+    &lt;div className=&quot;browser&quot;&gt;
+      &lt;div className=&quot;screen&quot;&gt;
+        &lt;nav aria-label=&quot;Catalog&quot;&gt;
+          &lt;NavLink to=&quot;/&quot; end&gt;Home&lt;/NavLink&gt;
+          &lt;NavLink to=&quot;/courses&quot;&gt;Courses&lt;/NavLink&gt;
+          &lt;NavLink to=&quot;/about&quot;&gt;About&lt;/NavLink&gt;
+        &lt;/nav&gt;
+        &lt;Outlet /&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  );
+}
+
+function Home() {
+  return (
+    &lt;&gt;
+      &lt;h2&gt;Welcome to the course catalog&lt;/h2&gt;
+      &lt;p&gt;Browse this semester’s courses or read about the catalog.&lt;/p&gt;
+      &lt;Link className=&quot;btn-link&quot; to=&quot;/courses&quot;&gt;See the courses&lt;/Link&gt;
+      &lt;Link className=&quot;btn-link&quot; to=&quot;/about&quot;&gt;About&lt;/Link&gt;
+    &lt;/&gt;
+  );
+}
+
+function Courses() {
+  return (
+    &lt;&gt;
+      &lt;h2&gt;Courses&lt;/h2&gt;
+      &lt;ul className=&quot;plain-list&quot;&gt;
+        {courses.map((c) =&gt; (
+          &lt;li key={c.id}&gt;
+            &lt;Link to={`/courses/${c.id}`}&gt;{c.title}&lt;/Link&gt; · {c.instructor}
+          &lt;/li&gt;
+        ))}
+      &lt;/ul&gt;
+    &lt;/&gt;
+  );
+}
+
+function CourseDetail() {
+  const { id } = useParams();
+  const course = courses.find((c) =&gt; c.id === Number(id)); // useParams gives a string
+  if (!course) return &lt;NotFound /&gt;;
+  return (
+    &lt;&gt;
+      &lt;h2&gt;{course.title}&lt;/h2&gt;
+      &lt;p&gt;Instructor: {course.instructor}&lt;/p&gt;
+      &lt;p&gt;Credits: {course.credits}&lt;/p&gt;
+      &lt;p&gt;{course.about}&lt;/p&gt;
+      &lt;Link to=&quot;/courses&quot;&gt;← All courses&lt;/Link&gt;
+    &lt;/&gt;
+  );
+}
+
+function About() {
+  return (
+    &lt;&gt;
+      &lt;h2&gt;About&lt;/h2&gt;
+      &lt;p&gt;A small React Router practice app: five routes sharing one navigation bar.&lt;/p&gt;
+    &lt;/&gt;
+  );
+}
+
+function NotFound() {
+  return (
+    &lt;&gt;
+      &lt;h2&gt;404: page not found&lt;/h2&gt;
+      &lt;Link to=&quot;/&quot;&gt;Back to home&lt;/Link&gt;
+    &lt;/&gt;
+  );
+}
+
+function App() {
+  return (
+    &lt;div className={embedded ? &#x27;demo&#x27; : undefined}&gt;
+      {!embedded &amp;&amp; (
+        &lt;header className=&quot;page-head&quot;&gt;
+          &lt;p className=&quot;eyebrow&quot;&gt;K0126002 · Week 13 · React Router&lt;/p&gt;
+          &lt;h1&gt;Course &lt;span className=&quot;marker&quot;&gt;catalog&lt;/span&gt;&lt;/h1&gt;
+        &lt;/header&gt;
+      )}
+      &lt;HashRouter&gt;
+        &lt;Routes&gt;
+          &lt;Route element={&lt;Layout /&gt;}&gt;
+            &lt;Route index element={&lt;Home /&gt;} /&gt;
+            &lt;Route path=&quot;courses&quot; element={&lt;Courses /&gt;} /&gt;
+            &lt;Route path=&quot;courses/:id&quot; element={&lt;CourseDetail /&gt;} /&gt;
+            &lt;Route path=&quot;about&quot; element={&lt;About /&gt;} /&gt;
+            &lt;Route path=&quot;*&quot; element={&lt;NotFound /&gt;} /&gt;
+          &lt;/Route&gt;
+        &lt;/Routes&gt;
+      &lt;/HashRouter&gt;
+    &lt;/div&gt;
+  );
+}
+
+export default App;</code></pre>
+        </figure>
+        <figure class="diff-side good">
+          <figcaption>Output <code>running</code></figcaption>
+          <div class="diff-out"><iframe src="course-catalog/index.html?demo=catalog" title="Running output of Practice challenge: course catalog" loading="lazy" height="260" data-demo="catalog"></iframe></div>
+        </figure>
+      </div>
+      <p><strong>Result:</strong> all five routes share one layout, <code>NavLink</code> marks the current page (the bonus), and an unknown address or course id shows the 404 page. Three courses come from the task; the other two are sample data. <a href="course-catalog/index.html">Open the app on its own page</a>.</p>
+    </article>
+    <article class="card fix">
+      <header class="fix-head">
+        <span class="fix-num">R2</span>
+        <h3>Study guide exercise 1: Link or anchor</h3>
+        <span class="fix-audit">LinkVsAnchor.jsx</span>
+      </header>
+      <p><strong>Question:</strong> what does <code>&lt;Link to="/profile"&gt;</code> do differently from <code>&lt;a href="/profile"&gt;</code> in a React single-page app?</p>
+      <p><strong>Answer:</strong> <code>Link</code> changes the address with the History API and React Router redraws only the matching component, so nothing is reloaded and state stays. A plain anchor makes the browser load a new document, which starts React again and loses the state.</p>
+      <div class="diff">
+        <figure class="diff-side code">
+          <figcaption>Code <code>LinkVsAnchor.jsx</code></figcaption>
+          <pre><code>import { useState } from &#x27;react&#x27;;
+import { MemoryRouter, Routes, Route, Link } from &#x27;react-router-dom&#x27;;
+import Browser from &#x27;./Browser.jsx&#x27;;
+
+// Exercise 1: &lt;Link to=&quot;/profile&quot;&gt; against &lt;a href=&quot;/profile&quot;&gt;.
+// Press +1 a few times, then try both. Link changes the page and the counter survives.
+// A normal anchor asks the browser to load a document again, so all React state is lost.
+function LinkVsAnchor() {
+  const [count, setCount] = useState(0);
+  // for the demo the anchor reloads this same document
+  const here = window.location.pathname + window.location.search;
+
+  return (
+    &lt;MemoryRouter&gt;
+      &lt;Browser&gt;
+        &lt;p&gt;
+          &lt;button type=&quot;button&quot; onClick={() =&gt; setCount((c) =&gt; c + 1)}&gt;+1&lt;/button&gt; State in memory: &lt;strong&gt;{count}&lt;/strong&gt;
+        &lt;/p&gt;
+        &lt;nav&gt;
+          &lt;Link to=&quot;/&quot;&gt;Link: Home&lt;/Link&gt;
+          &lt;Link to=&quot;/profile&quot;&gt;Link: Profile&lt;/Link&gt;
+          &lt;a href={here}&gt;Plain &amp;lt;a href&amp;gt; (reloads)&lt;/a&gt;
+        &lt;/nav&gt;
+        &lt;Routes&gt;
+          &lt;Route path=&quot;/&quot; element={&lt;p&gt;Home page.&lt;/p&gt;} /&gt;
+          &lt;Route path=&quot;/profile&quot; element={&lt;p&gt;Profile page. The counter above kept its value.&lt;/p&gt;} /&gt;
+        &lt;/Routes&gt;
+      &lt;/Browser&gt;
+    &lt;/MemoryRouter&gt;
+  );
+}
+
+export default LinkVsAnchor;</code></pre>
+        </figure>
+        <figure class="diff-side good">
+          <figcaption>Output <code>running</code></figcaption>
+          <div class="diff-out"><iframe src="router-practice/index.html?demo=link" title="Running output of Study guide exercise 1: Link or anchor" loading="lazy" height="260" data-demo="link"></iframe></div>
+        </figure>
+      </div>
+      <p><strong>Result:</strong> press +1, then follow a <code>Link</code>: the number stays. Follow the plain anchor: it goes back to 0.</p>
+    </article>
+    <article class="card fix">
+      <header class="fix-head">
+        <span class="fix-num">R3</span>
+        <h3>Study guide exercise 2: two URL parameters</h3>
+        <span class="fix-audit">ReviewParams.jsx</span>
+      </header>
+      <p><strong>Question:</strong> for the route <code>/products/:productId/reviews/:reviewId</code>, how do you read both parameters?</p>
+      <p><strong>Answer:</strong> <code>const { productId, reviewId } = useParams();</code> Both values are strings, so convert with <code>Number()</code> before doing arithmetic.</p>
+      <div class="diff">
+        <figure class="diff-side code">
+          <figcaption>Code <code>ReviewParams.jsx</code></figcaption>
+          <pre><code>import { MemoryRouter, Routes, Route, Link, useParams } from &#x27;react-router-dom&#x27;;
+import Browser from &#x27;./Browser.jsx&#x27;;
+
+// Exercise 2: read both parameters of /products/:productId/reviews/:reviewId
+function ReviewDetail() {
+  const { productId, reviewId } = useParams(); // both are strings
+  return (
+    &lt;&gt;
+      &lt;h3&gt;Review {reviewId} for product {productId}&lt;/h3&gt;
+      &lt;p&gt;
+        typeof productId is &lt;strong&gt;{typeof productId}&lt;/strong&gt;; Number(productId) + 1 = {Number(productId) + 1}
+      &lt;/p&gt;
+    &lt;/&gt;
+  );
+}
+
+function ReviewParams() {
+  return (
+    &lt;MemoryRouter initialEntries={[&#x27;/products/42/reviews/7&#x27;]}&gt;
+      &lt;Browser&gt;
+        &lt;nav&gt;
+          &lt;Link to=&quot;/products/42/reviews/7&quot;&gt;Product 42, review 7&lt;/Link&gt;
+          &lt;Link to=&quot;/products/5/reviews/118&quot;&gt;Product 5, review 118&lt;/Link&gt;
+        &lt;/nav&gt;
+        &lt;Routes&gt;
+          &lt;Route path=&quot;/products/:productId/reviews/:reviewId&quot; element={&lt;ReviewDetail /&gt;} /&gt;
+        &lt;/Routes&gt;
+      &lt;/Browser&gt;
+    &lt;/MemoryRouter&gt;
+  );
+}
+
+export default ReviewParams;</code></pre>
+        </figure>
+        <figure class="diff-side good">
+          <figcaption>Output <code>running</code></figcaption>
+          <div class="diff-out"><iframe src="router-practice/index.html?demo=params" title="Running output of Study guide exercise 2: two URL parameters" loading="lazy" height="260" data-demo="params"></iframe></div>
+        </figure>
+      </div>
+      <p><strong>Result:</strong> the two links change the address and the component reads the new values.</p>
+    </article>
+    <article class="card fix">
+      <header class="fix-head">
+        <span class="fix-num">R4</span>
+        <h3>Study guide exercise 3: redirect without going back</h3>
+        <span class="fix-audit">ReplaceRedirect.jsx</span>
+      </header>
+      <p><strong>Question:</strong> after a successful submit you want to go to <code>/success</code> and stop the Back button from returning to the form. Which call do you make?</p>
+      <p><strong>Answer:</strong> <code>navigate('/success', { replace: true });</code> It replaces the form&rsquo;s history entry instead of adding a new one.</p>
+      <div class="diff">
+        <figure class="diff-side code">
+          <figcaption>Code <code>ReplaceRedirect.jsx</code></figcaption>
+          <pre><code>import { useState } from &#x27;react&#x27;;
+import { MemoryRouter, Routes, Route, Link, useNavigate } from &#x27;react-router-dom&#x27;;
+import Browser from &#x27;./Browser.jsx&#x27;;
+
+// Exercise 3: after a successful submit, go to /success so that Back does not return
+// to the form: navigate(&#x27;/success&#x27;, { replace: true })
+function Form() {
+  const [name, setName] = useState(&#x27;&#x27;);
+  const navigate = useNavigate();
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    if (!name.trim()) return;
+    navigate(&#x27;/success&#x27;, { replace: true }); // replaces the form&#x27;s history entry
+  }
+
+  return (
+    &lt;form onSubmit={handleSubmit}&gt;
+      &lt;label htmlFor=&quot;rr-name&quot;&gt;Your name&lt;/label&gt;
+      &lt;div className=&quot;inline-form&quot;&gt;
+        &lt;input id=&quot;rr-name&quot; value={name} onChange={(e) =&gt; setName(e.target.value)} required /&gt;
+        &lt;button type=&quot;submit&quot;&gt;Submit&lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/form&gt;
+  );
+}
+
+function BackButton() {
+  const navigate = useNavigate();
+  return &lt;button type=&quot;button&quot; className=&quot;small&quot; onClick={() =&gt; navigate(-1)}&gt;← Back&lt;/button&gt;;
+}
+
+function ReplaceRedirect() {
+  // history starts as: Home, then the form (where we are)
+  return (
+    &lt;MemoryRouter initialEntries={[&#x27;/&#x27;, &#x27;/form&#x27;]} initialIndex={1}&gt;
+      &lt;Browser extra={&lt;BackButton /&gt;}&gt;
+        &lt;Routes&gt;
+          &lt;Route path=&quot;/&quot; element={&lt;&gt;&lt;p&gt;Home page.&lt;/p&gt;&lt;Link to=&quot;/form&quot;&gt;Open the form&lt;/Link&gt;&lt;/&gt;} /&gt;
+          &lt;Route path=&quot;/form&quot; element={&lt;Form /&gt;} /&gt;
+          &lt;Route path=&quot;/success&quot; element={&lt;p&gt;&lt;strong&gt;Success!&lt;/strong&gt; Now press Back: you land on Home, not on the form.&lt;/p&gt;} /&gt;
+        &lt;/Routes&gt;
+      &lt;/Browser&gt;
+    &lt;/MemoryRouter&gt;
+  );
+}
+
+export default ReplaceRedirect;</code></pre>
+        </figure>
+        <figure class="diff-side good">
+          <figcaption>Output <code>running</code></figcaption>
+          <div class="diff-out"><iframe src="router-practice/index.html?demo=replace" title="Running output of Study guide exercise 3: redirect without going back" loading="lazy" height="260" data-demo="replace"></iframe></div>
+        </figure>
+      </div>
+      <p><strong>Result:</strong> submit a name, then press Back: it goes to Home and skips the form.</p>
+    </article>
+    <article class="card fix">
+      <header class="fix-head">
+        <span class="fix-num">R5</span>
+        <h3>Study guide exercise 4: Outlet</h3>
+        <span class="fix-audit">OutletLayout.jsx</span>
+      </header>
+      <p><strong>Question:</strong> what is <code>&lt;Outlet /&gt;</code> for, and where does it go?</p>
+      <p><strong>Answer:</strong> It goes inside a parent layout component, for example between the navbar and the footer, and marks where React Router draws the element of the matching child route.</p>
+      <div class="diff">
+        <figure class="diff-side code">
+          <figcaption>Code <code>OutletLayout.jsx</code></figcaption>
+          <pre><code>import { MemoryRouter, Routes, Route, NavLink, Outlet } from &#x27;react-router-dom&#x27;;
+import Browser from &#x27;./Browser.jsx&#x27;;
+
+// Exercise 4: &lt;Outlet /&gt; marks the place inside a layout where the matched child route is
+// drawn. The navbar and footer stay; only the part in the middle changes.
+function Layout() {
+  return (
+    &lt;Browser&gt;
+      &lt;nav aria-label=&quot;Demo&quot;&gt;
+        &lt;NavLink to=&quot;/&quot; end&gt;Home&lt;/NavLink&gt;
+        &lt;NavLink to=&quot;/courses&quot;&gt;Courses&lt;/NavLink&gt;
+        &lt;NavLink to=&quot;/help&quot;&gt;Help&lt;/NavLink&gt;
+      &lt;/nav&gt;
+      &lt;Outlet /&gt;
+      &lt;footer&gt;Shared footer&lt;/footer&gt;
+    &lt;/Browser&gt;
+  );
+}
+
+function OutletLayout() {
+  return (
+    &lt;MemoryRouter&gt;
+      &lt;Routes&gt;
+        &lt;Route element={&lt;Layout /&gt;}&gt;
+          &lt;Route index element={&lt;p&gt;Home, drawn in the Outlet.&lt;/p&gt;} /&gt;
+          &lt;Route path=&quot;courses&quot; element={&lt;p&gt;Courses, drawn in the same place.&lt;/p&gt;} /&gt;
+          &lt;Route path=&quot;help&quot; element={&lt;p&gt;Help, drawn in the same place.&lt;/p&gt;} /&gt;
+        &lt;/Route&gt;
+      &lt;/Routes&gt;
+    &lt;/MemoryRouter&gt;
+  );
+}
+
+export default OutletLayout;</code></pre>
+        </figure>
+        <figure class="diff-side good">
+          <figcaption>Output <code>running</code></figcaption>
+          <div class="diff-out"><iframe src="router-practice/index.html?demo=outlet" title="Running output of Study guide exercise 4: Outlet" loading="lazy" height="260" data-demo="outlet"></iframe></div>
+        </figure>
+      </div>
+      <p><strong>Result:</strong> the navbar and footer stay while the middle part changes.</p>
     </article>
   </main>
   <script src="frames.js" defer></script>
