@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f6f1e7">
+  <title>Week 14 | API integration</title>
+  <link rel="preload" href="../assets/fonts/BricolageGrotesque.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/IBMPlexSans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/frame.css">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true">WP</span>Web Programming</a>
+    <div class="crumbs" role="navigation" aria-label="Breadcrumb">
+      <span aria-current="page">Week 14</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="page-head">
+      <p class="eyebrow">K0126002 &middot; Week 14 &middot; Fetching real data</p>
+      <h1>API <span class="marker">integration</span></h1>
+      <p class="intro">The homework app, the GitHub portfolio code challenge, the video-lecture challenge and the study-guide exercises. The apps are built with Vite and React; the practice source is in <code>week14/source</code>.</p>
+    </div>
+
+    <h2 class="section-title">Homework</h2>
+    <div>
+      <article class="card">
+        <h3>GitHub-powered portfolio</h3>
+        <p>My React Router portfolio connected to the GitHub API. A <code>useFetch</code> hook in <code>src/hooks/useFetch.js</code> handles loading, errors and cancelling. The Projects page lists my repositories with a language filter, <code>/projects/:name</code> shows the repository and its latest commits (3, or 5 on request), and the About page shows my GitHub avatar, bio and followers. It also covers the GitHub API portfolio code challenge.</p>
+        <div class="actions"><a class="btn alt" href="https://rahimjonkomiljonov.github.io/webpro-github-portfolio/" target="_blank" rel="noopener noreferrer">Live site<span class="visually-hidden"> (opens in a new tab)</span></a><a class="btn alt" href="https://github.com/rahimjonkomiljonov/webpro-github-portfolio" target="_blank" rel="noopener noreferrer">Repository<span class="visually-hidden"> (opens in a new tab)</span></a></div>
+      </article>
+    </div>
+
+    <h2 class="section-title">Practice: working with APIs</h2>
+    <p>The code is copied from the files; the output on the right is the real component running. These demos call real APIs, so they need an internet connection. Without a key, GitHub allows a limited number of requests an hour.</p>
+    <article class="card fix">
+      <header class="fix-head">
+        <span class="fix-num">E1</span>
+        <h3>Video lecture challenge: GitHub repository explorer</h3>
+        <span class="fix-audit">RepoExplorer.jsx</span>
+      </header>
+      <p><strong>Goal:</strong> a username input that fetches the user&rsquo;s 10 most recently updated repositories, with a loading spinner, cards (name, description, stars, language, last update), a message for an unknown user and cards that open on GitHub. Bonus: a language filter.</p>
+      <div class="diff">
+        <figure class="diff-side code">
+          <figcaption>Code <code>RepoExplorer.jsx</code></figcaption>
+          <pre><code>import { useEffect, useState } from &#x27;react&#x27;;
+
+// Video lecture challenge: GitHub Repository Explorer.
+//   a username input -&gt; /users/{username}/repos?per_page=10&amp;sort=updated
+//   loading spinner; cards with name, description, stars, language, last updated;
+//   a message for an unknown user (404); a card opens the repository on GitHub.
+//   Bonus: a dropdown that filters by language.
+const updated = (iso) =&gt; new Date(iso).toLocaleDateString(&#x27;en-GB&#x27;, { day: &#x27;numeric&#x27;, month: &#x27;short&#x27;, year: &#x27;numeric&#x27; });
+
+function RepoExplorer() {
+  const [input, setInput] = useState(&#x27;&#x27;);
+  const [query, setQuery] = useState(null); // { name } set on Search
+  const [result, setResult] = useState({ status: &#x27;idle&#x27; });
+  const [language, setLanguage] = useState(&#x27;All&#x27;);
+
+  useEffect(() =&gt; {
+    if (!query) return;
+    const controller = new AbortController();
+    setResult({ status: &#x27;loading&#x27; });
+    setLanguage(&#x27;All&#x27;);
+
+    async function load() {
+      try {
+        const res = await fetch(`https://api.github.com/users/${encodeURIComponent(query.name)}/repos?per_page=10&amp;sort=updated`, { signal: controller.signal });
+        if (res.status === 404) return setResult({ status: &#x27;error&#x27;, message: `There is no GitHub user called &quot;${query.name}&quot; (404).` });
+        if (res.status === 403 || res.status === 429) return setResult({ status: &#x27;error&#x27;, message: &#x27;GitHub’s request limit has been reached. Try again later.&#x27; });
+        if (!res.ok) return setResult({ status: &#x27;error&#x27;, message: `Request failed (HTTP ${res.status}).` });
+        setResult({ status: &#x27;ready&#x27;, repos: await res.json(), name: query.name });
+      } catch (err) {
+        if (err.name !== &#x27;AbortError&#x27;) setResult({ status: &#x27;error&#x27;, message: &#x27;Network problem: check your connection.&#x27; });
+      }
+    }
+    load();
+
+    return () =&gt; controller.abort(); // a newer search cancels the older one
+  }, [query]);
+
+  function search(e) {
+    e.preventDefault();
+    const name = input.trim();
+    if (name) setQuery({ name }); // a new object, so searching the same name again retries
+  }
+
+  const repos = result.repos || [];
+  const languages = [...new Set(repos.map((r) =&gt; r.language).filter(Boolean))].sort();
+  const shown = repos.filter((r) =&gt; language === &#x27;All&#x27; || r.language === language);
+
+  return (
+    &lt;div className=&quot;card&quot;&gt;
+      &lt;form className=&quot;inline-form&quot; onSubmit={search}&gt;
+        &lt;label className=&quot;sr-only&quot; htmlFor=&quot;ex-user&quot;&gt;GitHub username&lt;/label&gt;
+        &lt;input id=&quot;ex-user&quot; value={input} onChange={(e) =&gt; setInput(e.target.value)} placeholder=&quot;GitHub username&quot; autoComplete=&quot;off&quot; /&gt;
+        &lt;button type=&quot;submit&quot;&gt;Search&lt;/button&gt;
+      &lt;/form&gt;
+
+      &lt;div aria-live=&quot;polite&quot;&gt;
+        {result.status === &#x27;idle&#x27; &amp;&amp; &lt;p className=&quot;muted&quot;&gt;Try “muxiddin19” or your own username.&lt;/p&gt;}
+        {result.status === &#x27;loading&#x27; &amp;&amp; &lt;p&gt;&lt;span className=&quot;spinner&quot; aria-hidden=&quot;true&quot; /&gt;Loading repositories...&lt;/p&gt;}
+        {result.status === &#x27;error&#x27; &amp;&amp; &lt;p className=&quot;error&quot;&gt;{result.message}&lt;/p&gt;}
+        {result.status === &#x27;ready&#x27; &amp;&amp; repos.length === 0 &amp;&amp; &lt;p&gt;{result.name} has no public repositories.&lt;/p&gt;}
+      &lt;/div&gt;
+
+      {result.status === &#x27;ready&#x27; &amp;&amp; repos.length &gt; 0 &amp;&amp; (
+        &lt;&gt;
+          &lt;label htmlFor=&quot;ex-lang&quot;&gt;Language&lt;/label&gt;
+          &lt;select id=&quot;ex-lang&quot; value={language} onChange={(e) =&gt; setLanguage(e.target.value)}&gt;
+            &lt;option value=&quot;All&quot;&gt;All languages&lt;/option&gt;
+            {languages.map((l) =&gt; &lt;option key={l} value={l}&gt;{l}&lt;/option&gt;)}
+          &lt;/select&gt;
+          &lt;p className=&quot;muted&quot; role=&quot;status&quot;&gt;Showing {shown.length} of {repos.length}&lt;/p&gt;
+          &lt;ul className=&quot;repos&quot;&gt;
+            {shown.map((r) =&gt; (
+              &lt;li key={r.id} className=&quot;repo&quot;&gt;
+                &lt;h3&gt;&lt;a href={r.html_url} target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;&gt;{r.name}&lt;/a&gt;&lt;/h3&gt;
+                &lt;p&gt;{r.description || &#x27;No description.&#x27;}&lt;/p&gt;
+                &lt;p className=&quot;meta&quot;&gt;
+                  &lt;span&gt;⭐ {r.stargazers_count}&lt;/span&gt;
+                  &lt;span&gt;{r.language || &#x27;No language&#x27;}&lt;/span&gt;
+                  &lt;span&gt;Updated {updated(r.updated_at)}&lt;/span&gt;
+                &lt;/p&gt;
+              &lt;/li&gt;
+            ))}
+          &lt;/ul&gt;
+        &lt;/&gt;
+      )}
+    &lt;/div&gt;
+  );
+}
+
+export default RepoExplorer;</code></pre>
+        </figure>
+        <figure class="diff-side good">
+          <figcaption>Output <code>running</code></figcaption>
+          <div class="diff-out"><iframe src="practice/index.html?demo=explorer" title="Running output of Video lecture challenge: GitHub repository explorer" loading="lazy" height="260" data-demo="explorer"></iframe></div>
+        </figure>
+      </div>
+      <p><strong>Result:</strong> the request is aborted if a new search starts, 404 and the rate limit get their own messages, and the dropdown (the bonus) lists the languages that were found.</p>
+    </article>
+    <article class="card fix">
+      <header class="fix-head">
+        <span class="fix-num">E2</span>
+        <h3>Study guide exercise 1: async work inside an effect</h3>
+        <span class="fix-audit">EffectAsync.jsx</span>
+      </header>
+      <p><strong>Question:</strong> why can&rsquo;t the <code>useEffect</code> callback itself be <code>async</code>?</p>
+      <p><strong>Answer:</strong> An <code>async</code> function always returns a Promise, but React expects an effect to return nothing or a cleanup function. The cleanup would be lost. So I define an <code>async</code> function inside the effect, call it, and return the cleanup from the effect.</p>
+      <div class="diff">
+        <figure class="diff-side code">
+          <figcaption>Code <code>EffectAsync.jsx</code></figcaption>
+          <pre><code>import { useEffect, useState } from &#x27;react&#x27;;
+
+// Exercise 1: the effect callback itself is not async. An async function always returns a
+// Promise, but React expects nothing or a cleanup function. So the async function goes
+// inside, and the effect returns the cleanup.
+function Clock({ log }) {
+  const [status, setStatus] = useState(&#x27;waiting...&#x27;);
+
+  useEffect(() =&gt; {
+    const controller = new AbortController();
+    log(&#x27;effect started&#x27;);
+
+    async function load() {
+      try {
+        await fetch(&#x27;https://jsonplaceholder.typicode.com/posts/1&#x27;, { signal: controller.signal });
+        setStatus(&#x27;loaded&#x27;);
+        log(&#x27;request finished&#x27;);
+      } catch (err) {
+        if (err.name === &#x27;AbortError&#x27;) log(&#x27;request aborted by the cleanup&#x27;);
+        else setStatus(&#x27;network problem&#x27;);
+      }
+    }
+    load();
+
+    return () =&gt; {
+      controller.abort();
+      log(&#x27;cleanup ran&#x27;);
+    };
+  }, [log]);
+
+  return &lt;p&gt;Component is on screen: {status}&lt;/p&gt;;
+}
+
+function EffectAsync() {
+  const [shown, setShown] = useState(false);
+  const [lines, setLines] = useState([]);
+  // the same function on every render, so the effect does not run again because of it
+  const [log] = useState(() =&gt; (text) =&gt; setLines((prev) =&gt; [...prev, text].slice(-6)));
+
+  return (
+    &lt;div className=&quot;card&quot;&gt;
+      &lt;button type=&quot;button&quot; onClick={() =&gt; setShown((s) =&gt; !s)}&gt;{shown ? &#x27;Remove the component&#x27; : &#x27;Mount the component&#x27;}&lt;/button&gt;
+      {shown &amp;&amp; &lt;Clock log={log} /&gt;}
+      &lt;pre className=&quot;out&quot; aria-live=&quot;polite&quot;&gt;{lines.length ? lines.join(&#x27;\n&#x27;) : &#x27;Mount it, then remove it, and watch the order.&#x27;}&lt;/pre&gt;
+    &lt;/div&gt;
+  );
+}
+
+export default EffectAsync;</code></pre>
+        </figure>
+        <figure class="diff-side good">
+          <figcaption>Output <code>running</code></figcaption>
+          <div class="diff-out"><iframe src="practice/index.html?demo=effect-async" title="Running output of Study guide exercise 1: async work inside an effect" loading="lazy" height="260" data-demo="effect-async"></iframe></div>
+        </figure>
+      </div>
+      <p><strong>Result:</strong> mount and remove the component to see the order: the effect starts, and the cleanup runs when it is removed.</p>
+    </article>
+    <article class="card fix">
+      <header class="fix-head">
+        <span class="fix-num">E3</span>
+        <h3>Study guide exercise 2: fetch a post</h3>
+        <span class="fix-audit">PostDetail.jsx</span>
+      </header>
+      <p><strong>Goal:</strong> fetch post 1 from JSONPlaceholder on mount and show its title or an error message.</p>
+      <div class="diff">
+        <figure class="diff-side code">
+          <figcaption>Code <code>PostDetail.jsx</code></figcaption>
+          <pre><code>import { useEffect, useState } from &#x27;react&#x27;;
+
+// Exercise 2: fetch a post from JSONPlaceholder when the component mounts, and show the
+// title or an error message. The buttons also let me try a post that does not exist.
+function PostDetail({ id }) {
+  const [post, setPost] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() =&gt; {
+    const controller = new AbortController();
+
+    async function load() {
+      try {
+        const res = await fetch(`https://jsonplaceholder.typicode.com/posts/${id}`, { signal: controller.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`); // fetch does not throw on 404
+        setPost(await res.json());
+      } catch (err) {
+        if (err.name !== &#x27;AbortError&#x27;) setError(err.message);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+    load();
+
+    return () =&gt; controller.abort();
+  }, [id]);
+
+  if (loading) return &lt;p className=&quot;muted&quot;&gt;Loading...&lt;/p&gt;;
+  if (error) return &lt;p className=&quot;error&quot;&gt;Error: {error}&lt;/p&gt;;
+  return &lt;h3&gt;{post.title}&lt;/h3&gt;;
+}
+
+function PostDemo() {
+  const [id, setId] = useState(1);
+  return (
+    &lt;div className=&quot;card&quot;&gt;
+      &lt;div className=&quot;buttons&quot;&gt;
+        &lt;button type=&quot;button&quot; aria-pressed={id === 1} onClick={() =&gt; setId(1)}&gt;Post 1&lt;/button&gt;
+        &lt;button type=&quot;button&quot; aria-pressed={id === 2} onClick={() =&gt; setId(2)}&gt;Post 2&lt;/button&gt;
+        &lt;button type=&quot;button&quot; aria-pressed={id === 9999} onClick={() =&gt; setId(9999)}&gt;A missing post&lt;/button&gt;
+      &lt;/div&gt;
+      &lt;div aria-live=&quot;polite&quot;&gt;
+        {/* the key gives every post a fresh component with fresh state */}
+        &lt;PostDetail key={id} id={id} /&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  );
+}
+
+export default PostDemo;</code></pre>
+        </figure>
+        <figure class="diff-side good">
+          <figcaption>Output <code>running</code></figcaption>
+          <div class="diff-out"><iframe src="practice/index.html?demo=post" title="Running output of Study guide exercise 2: fetch a post" loading="lazy" height="260" data-demo="post"></iframe></div>
+        </figure>
+      </div>
+      <p><strong>Result:</strong> loading, error and data are separate states, <code>res.ok</code> is checked and the request is aborted on cleanup. The third button shows the error case.</p>
+    </article>
+    <article class="card fix">
+      <header class="fix-head">
+        <span class="fix-num">E4</span>
+        <h3>Study guide exercise 3: res.json() and JSON.parse</h3>
+        <span class="fix-audit">ParseVsJson.jsx</span>
+      </header>
+      <p><strong>Question:</strong> what is the difference between <code>JSON.parse(text)</code> and <code>response.json()</code>?</p>
+      <p><strong>Answer:</strong> <code>response.json()</code> belongs to the Fetch API: it reads the response body and parses it, and returns a Promise. <code>JSON.parse(text)</code> is synchronous and parses a string I already have.</p>
+      <div class="diff">
+        <figure class="diff-side code">
+          <figcaption>Code <code>ParseVsJson.jsx</code></figcaption>
+          <pre><code>import { useState } from &#x27;react&#x27;;
+
+// Exercise 3: response.json() reads the body of a response and returns a Promise.
+// JSON.parse(text) works synchronously on a string that is already in memory.
+function ParseVsJson() {
+  const [output, setOutput] = useState(&#x27;Press a button.&#x27;);
+  const url = &#x27;https://jsonplaceholder.typicode.com/users/1&#x27;;
+
+  async function useResponseJson() {
+    const res = await fetch(url);
+    const pending = res.json(); // a Promise: the body is still being read
+    const user = await pending;
+    setOutput(`res.json() returned a Promise: ${pending instanceof Promise}\nafter await: ${user.name}`);
+  }
+
+  async function useJsonParse() {
+    const res = await fetch(url);
+    const text = await res.text(); // now we hold a string
+    const user = JSON.parse(text); // no await needed
+    setOutput(`typeof text: ${typeof text} (${text.length} characters)\nJSON.parse(text) gives at once: ${user.name}`);
+  }
+
+  const run = (fn) =&gt; () =&gt; {
+    setOutput(&#x27;Loading...&#x27;);
+    fn().catch((err) =&gt; setOutput(`Error: ${err.message}`));
+  };
+
+  return (
+    &lt;div className=&quot;card&quot;&gt;
+      &lt;div className=&quot;buttons&quot;&gt;
+        &lt;button type=&quot;button&quot; onClick={run(useResponseJson)}&gt;res.json()&lt;/button&gt;
+        &lt;button type=&quot;button&quot; onClick={run(useJsonParse)}&gt;JSON.parse(text)&lt;/button&gt;
+      &lt;/div&gt;
+      &lt;pre className=&quot;out&quot; aria-live=&quot;polite&quot;&gt;{output}&lt;/pre&gt;
+    &lt;/div&gt;
+  );
+}
+
+export default ParseVsJson;</code></pre>
+        </figure>
+        <figure class="diff-side good">
+          <figcaption>Output <code>running</code></figcaption>
+          <div class="diff-out"><iframe src="practice/index.html?demo=parse" title="Running output of Study guide exercise 3: res.json() and JSON.parse" loading="lazy" height="260" data-demo="parse"></iframe></div>
+        </figure>
+      </div>
+      <p><strong>Result:</strong> both buttons reach the same user by the two routes.</p>
+    </article>
+    <article class="card fix">
+      <header class="fix-head">
+        <span class="fix-num">E5</span>
+        <h3>Study guide exercise 4: status and content type</h3>
+        <span class="fix-audit">StatusCheck.jsx</span>
+      </header>
+      <p><strong>Question:</strong> the request seems to work but the data looks wrong. How do you check the status code and content type in code?</p>
+      <p><strong>Answer:</strong> Read <code>res.status</code> and <code>res.headers.get('content-type')</code>, and check <code>res.ok</code> (true for 200&ndash;299) before parsing the body.</p>
+      <div class="diff">
+        <figure class="diff-side code">
+          <figcaption>Code <code>StatusCheck.jsx</code></figcaption>
+          <pre><code>import { useState } from &#x27;react&#x27;;
+
+// Exercise 4: check the status code and the content type in code, not only the body.
+const TARGETS = [
+  { label: &#x27;A post (JSON)&#x27;, url: &#x27;https://jsonplaceholder.typicode.com/posts/1&#x27; },
+  { label: &#x27;A missing post&#x27;, url: &#x27;https://jsonplaceholder.typicode.com/posts/9999&#x27; },
+  { label: &#x27;A web page (HTML)&#x27;, url: &#x27;https://jsonplaceholder.typicode.com/&#x27; },
+];
+
+function StatusCheck() {
+  const [output, setOutput] = useState(&#x27;Pick a request.&#x27;);
+
+  async function check(url) {
+    setOutput(&#x27;Loading...&#x27;);
+    try {
+      const res = await fetch(url);
+      const type = res.headers.get(&#x27;content-type&#x27;) || &#x27;unknown&#x27;;
+      const lines = [`status: ${res.status}`, `ok: ${res.ok}`, `content-type: ${type}`];
+      if (!res.ok) lines.push(&#x27;-&gt; an error status: do not use the body as data&#x27;);
+      else if (!type.includes(&#x27;application/json&#x27;)) lines.push(&#x27;-&gt; not JSON: res.json() would fail&#x27;);
+      else lines.push(`-&gt; safe to parse: &quot;${(await res.json()).title}&quot;`);
+      setOutput(lines.join(&#x27;\n&#x27;));
+    } catch (err) {
+      setOutput(`Request failed: ${err.message}`);
+    }
+  }
+
+  return (
+    &lt;div className=&quot;card&quot;&gt;
+      &lt;div className=&quot;buttons&quot;&gt;
+        {TARGETS.map((t) =&gt; (
+          &lt;button key={t.url} type=&quot;button&quot; onClick={() =&gt; check(t.url)}&gt;{t.label}&lt;/button&gt;
+        ))}
+      &lt;/div&gt;
+      &lt;pre className=&quot;out&quot; aria-live=&quot;polite&quot;&gt;{output}&lt;/pre&gt;
+    &lt;/div&gt;
+  );
+}
+
+export default StatusCheck;</code></pre>
+        </figure>
+        <figure class="diff-side good">
+          <figcaption>Output <code>running</code></figcaption>
+          <div class="diff-out"><iframe src="practice/index.html?demo=status" title="Running output of Study guide exercise 4: status and content type" loading="lazy" height="260" data-demo="status"></iframe></div>
+        </figure>
+      </div>
+      <p><strong>Result:</strong> a good request, a 404 and an HTML page give three different reports.</p>
+    </article>
+  </main>
+  <script src="frames.js" defer></script>
+  <script src="../site-nav.js" defer></script>
+</body>
+</html>
