@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f6f1e7">
-  <title>Week 14 | API integration</title>
+  <title>Week 14 | APIs and Node.js</title>
   <link rel="preload" href="../assets/fonts/BricolageGrotesque.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../assets/fonts/IBMPlexSans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../assets/frame.css">
@@ -19,9 +19,9 @@
   </header>
   <main class="wrap">
     <div class="page-head">
-      <p class="eyebrow">K0126002 &middot; Week 14 &middot; Fetching real data</p>
-      <h1>API <span class="marker">integration</span></h1>
-      <p class="intro">The homework app, the GitHub portfolio code challenge, the video-lecture challenge and the study-guide exercises. The apps are built with Vite and React; the practice source is in <code>week14/source</code>.</p>
+      <p class="eyebrow">K0126002 &middot; Week 14 &middot; Fetching data and serving it</p>
+      <h1>APIs &amp; <span class="marker">Node.js</span></h1>
+      <p class="intro">API integration in React, then Node.js on the server: the homework, the lab, the challenges and the study-guide exercises.</p>
     </div>
 
     <h2 class="section-title">Homework</h2>
@@ -396,6 +396,327 @@ export default StatusCheck;</code></pre>
         </figure>
       </div>
       <p><strong>Result:</strong> a good request, a 404 and an HTML page give three different reports.</p>
+    </article>
+
+    <h2 class="section-title">Practice: Node.js</h2>
+    <p>The server lab, the practice challenge and the four study-guide exercises. The code is copied from the files and the output is what they printed when run. The Node.js addition to my personal page is the Express backend of my capstone portfolio.</p>
+    <div>
+      <article class="card">
+        <h3>Node.js and Express code</h3>
+        <p>All the server code with tests, in one repository.</p>
+        <div class="actions"><a class="btn alt" href="https://github.com/rahimjonkomiljonov/webpro-node-express" target="_blank" rel="noopener noreferrer">Repository<span class="visually-hidden"> (opens in a new tab)</span></a></div>
+      </article>
+    </div>
+    <article class="card fix">
+      <header class="fix-head">
+        <span class="fix-num">N1</span>
+        <h3>Lab: a Node.js server</h3>
+        <span class="fix-audit">server.js</span>
+      </header>
+      <p><strong>Goal:</strong> a server built with the <code>http</code> module: <code>GET /</code> says Welcome, <code>GET /time</code> returns the time, anything else is 404, a start script, and the port read from <code>.env</code>. Bonus: return a JSON file at <code>GET /data</code>.</p>
+      <div class="diff">
+        <figure class="diff-side code">
+          <figcaption>Code <code>server.js</code></figcaption>
+          <pre tabindex="0"><code>// Node.js lab: a server made with the built-in http module only.
+//   GET /       -&gt; &quot;Welcome&quot;
+//   GET /time   -&gt; the current time as JSON
+//   GET /data   -&gt; bonus: a JSON file read with fs
+//   anything else -&gt; 404
+// The port comes from a .env file (see .env.example).
+const path = require(&#x27;path&#x27;);
+require(&#x27;dotenv&#x27;).config({ path: path.join(__dirname, &#x27;.env&#x27;), quiet: true });
+const http = require(&#x27;http&#x27;);
+const fs = require(&#x27;fs/promises&#x27;);
+
+const PORT = process.env.PORT || 3000;
+
+function send(res, status, type, body) {
+  res.writeHead(status, { &#x27;Content-Type&#x27;: `${type}; charset=utf-8` });
+  res.end(body);
+}
+
+const server = http.createServer(async (req, res) =&gt; {
+  const { pathname } = new URL(req.url, &#x27;http://localhost&#x27;); // ignores any ?query
+
+  if (req.method === &#x27;GET&#x27; &amp;&amp; pathname === &#x27;/&#x27;) {
+    return send(res, 200, &#x27;text/plain&#x27;, &#x27;Welcome&#x27;);
+  }
+  if (req.method === &#x27;GET&#x27; &amp;&amp; pathname === &#x27;/time&#x27;) {
+    return send(res, 200, &#x27;application/json&#x27;, JSON.stringify({ time: new Date().toISOString() }));
+  }
+  if (req.method === &#x27;GET&#x27; &amp;&amp; pathname === &#x27;/data&#x27;) {
+    try {
+      // __dirname makes this work no matter which folder the server is started from
+      const text = await fs.readFile(path.join(__dirname, &#x27;data.json&#x27;), &#x27;utf8&#x27;);
+      return send(res, 200, &#x27;application/json&#x27;, text);
+    } catch {
+      return send(res, 500, &#x27;text/plain&#x27;, &#x27;Could not read data.json&#x27;);
+    }
+  }
+  return send(res, 404, &#x27;text/plain&#x27;, &#x27;Not Found&#x27;);
+});
+
+if (require.main === module) {
+  server.listen(PORT, () =&gt; console.log(`Server running at http://localhost:${PORT}`));
+}
+
+module.exports = server;</code></pre>
+        </figure>
+        <figure class="diff-side good run lines">
+          <figcaption>Output <code>terminal</code></figcaption>
+          <pre tabindex="0"><code>Server running at http://localhost:3101
+
+$ curl -i http://localhost:3101/
+HTTP/1.1 200 OK
+Welcome
+
+$ curl -i http://localhost:3101/time
+HTTP/1.1 200 OK
+{&quot;time&quot;:&quot;2026-12-11T06:13:13.333Z&quot;}
+
+$ curl -i http://localhost:3101/data
+HTTP/1.1 200 OK
+{
+  &quot;course&quot;: &quot;Web Programming&quot;,
+  &quot;code&quot;: &quot;K0126_002&quot;,
+  &quot;topics&quot;: [&quot;Node.js&quot;, &quot;http&quot;, &quot;fs&quot;, &quot;dotenv&quot;]
+}
+
+$ curl -i http://localhost:3101/other
+HTTP/1.1 404 Not Found
+Not Found</code></pre>
+        </figure>
+      </div>
+      <p><strong>Result:</strong> all four requests answer as the target shows, including the bonus.</p>
+    </article>
+    <article class="card fix">
+      <header class="fix-head">
+        <span class="fix-num">N2</span>
+        <h3>Practice challenge: student grade calculator</h3>
+        <span class="fix-audit">grades.js</span>
+      </header>
+      <p><strong>Goal:</strong> read <code>students.json</code> (five students), work out each average and grade (A 90+, B 80+, C 70+, D 60+, F), write <code>grades.json</code> and print a table.</p>
+      <div class="diff">
+        <figure class="diff-side code">
+          <figcaption>Code <code>grades.js</code></figcaption>
+          <pre tabindex="0"><code>// Practice challenge: Student Grade Calculator.
+//   reads students.json, works out each average and letter grade,
+//   writes grades.json and prints a table. Run with: node grades.js
+const fs = require(&#x27;fs/promises&#x27;);
+const path = require(&#x27;path&#x27;);
+
+// A (90+), B (80+), C (70+), D (60+), F (below 60)
+function letter(average) {
+  if (average &gt;= 90) return &#x27;A&#x27;;
+  if (average &gt;= 80) return &#x27;B&#x27;;
+  if (average &gt;= 70) return &#x27;C&#x27;;
+  if (average &gt;= 60) return &#x27;D&#x27;;
+  return &#x27;F&#x27;;
+}
+
+function grade({ name, scores }) {
+  const average = scores.reduce((sum, n) =&gt; sum + n, 0) / scores.length;
+  // the grade uses the exact average; rounding is only for display
+  return { name, scores, average: Number(average.toFixed(2)), grade: letter(average) };
+}
+
+async function main() {
+  const input = path.join(__dirname, &#x27;students.json&#x27;);
+  const output = path.join(__dirname, &#x27;grades.json&#x27;);
+
+  const students = JSON.parse(await fs.readFile(input, &#x27;utf8&#x27;));
+  const results = students.map(grade);
+  await fs.writeFile(output, JSON.stringify(results, null, 2) + &#x27;\n&#x27;);
+
+  console.table(
+    results.map((r) =&gt; ({ Name: r.name, Scores: r.scores.join(&#x27;, &#x27;), Average: r.average.toFixed(2), Grade: r.grade })),
+  );
+  console.log(`Saved ${results.length} results to grades.json`);
+}
+
+if (require.main === module) {
+  main().catch((err) =&gt; {
+    console.error(`Could not calculate grades: ${err.message}`);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { letter, grade };</code></pre>
+        </figure>
+        <figure class="diff-side good run">
+          <figcaption>Output <code>terminal</code></figcaption>
+          <pre tabindex="0"><code>$ node grades.js
+┌─────────┬──────────┬──────────────┬─────────┬───────┐
+│ (index) │ Name     │ Scores       │ Average │ Grade │
+├─────────┼──────────┼──────────────┼─────────┼───────┤
+│ 0       │ &#x27;김민준&#x27; │ &#x27;85, 92, 78&#x27; │ &#x27;85.00&#x27; │ &#x27;B&#x27;   │
+│ 1       │ &#x27;이서연&#x27; │ &#x27;95, 88, 97&#x27; │ &#x27;93.33&#x27; │ &#x27;A&#x27;   │
+│ 2       │ &#x27;박지후&#x27; │ &#x27;72, 68, 75&#x27; │ &#x27;71.67&#x27; │ &#x27;C&#x27;   │
+│ 3       │ &#x27;최예은&#x27; │ &#x27;64, 58, 66&#x27; │ &#x27;62.67&#x27; │ &#x27;D&#x27;   │
+│ 4       │ &#x27;정도윤&#x27; │ &#x27;45, 62, 51&#x27; │ &#x27;52.67&#x27; │ &#x27;F&#x27;   │
+└─────────┴──────────┴──────────────┴─────────┴───────┘
+Saved 5 results to grades.json
+
+$ head -12 grades.json
+[
+  {
+    &quot;name&quot;: &quot;김민준&quot;,
+    &quot;scores&quot;: [
+      85,
+      92,
+      78
+    ],
+    &quot;average&quot;: 85,
+    &quot;grade&quot;: &quot;B&quot;
+  },
+  {</code></pre>
+        </figure>
+      </div>
+      <p><strong>Result:</strong> one student lands in each grade band. Two students come from the task and three are sample data.</p>
+    </article>
+    <article class="card fix">
+      <header class="fix-head">
+        <span class="fix-num">N3</span>
+        <h3>Study guide exercise 1: readFileSync and readFile</h3>
+        <span class="fix-audit">ex1-sync-vs-async.js</span>
+      </header>
+      <p><strong>Question:</strong> what is the main difference between <code>readFileSync</code> and <code>readFile</code>?</p>
+      <p><strong>Answer:</strong> <code>readFileSync</code> blocks the program until the whole file is read. <code>readFile</code> starts reading and carries on, and handles the result later, so a server can keep answering other requests.</p>
+      <div class="diff">
+        <figure class="diff-side code">
+          <figcaption>Code <code>ex1-sync-vs-async.js</code></figcaption>
+          <pre tabindex="0"><code>// Exercise 1: readFileSync against readFile.
+const fs = require(&#x27;fs&#x27;);
+const path = require(&#x27;path&#x27;);
+const file = path.join(__dirname, &#x27;notes.txt&#x27;);
+
+console.log(&#x27;1. before readFileSync&#x27;);
+fs.readFileSync(file, &#x27;utf8&#x27;); // nothing else can run until the file is read
+console.log(&#x27;2. after readFileSync (it blocked here)&#x27;);
+
+console.log(&#x27;3. before readFile&#x27;);
+fs.readFile(file, &#x27;utf8&#x27;, (err) =&gt; {
+  if (err) throw err;
+  console.log(&#x27;5. readFile finished (its callback ran later)&#x27;);
+});
+console.log(&#x27;4. after calling readFile (the program did not wait)&#x27;);</code></pre>
+        </figure>
+        <figure class="diff-side good run">
+          <figcaption>Output <code>terminal</code></figcaption>
+          <pre tabindex="0"><code>$ node ex1-sync-vs-async.js
+1. before readFileSync
+2. after readFileSync (it blocked here)
+3. before readFile
+4. after calling readFile (the program did not wait)
+5. readFile finished (its callback ran later)</code></pre>
+        </figure>
+      </div>
+      <p><strong>Result:</strong> line 4 prints before line 5: the program did not wait for <code>readFile</code>.</p>
+    </article>
+    <article class="card fix">
+      <header class="fix-head">
+        <span class="fix-num">N4</span>
+        <h3>Study guide exercise 2: module.exports and exports</h3>
+        <span class="fix-audit">ex2-math.js</span>
+      </header>
+      <p><strong>Question:</strong> what is the difference between <code>module.exports</code> and <code>exports</code>?</p>
+      <p><strong>Answer:</strong> <code>exports</code> is a second name for the same object. Adding a property to it works, but assigning something new to <code>exports</code> breaks the link. To export one value, assign <code>module.exports</code>.</p>
+      <div class="diff">
+        <figure class="diff-side code">
+          <figcaption>Code <code>ex2-math.js</code></figcaption>
+          <pre tabindex="0"><code>// Exercise 2: exports is only a second name for module.exports.
+exports.add = (a, b) =&gt; a + b; // works: adds a property to the exported object
+
+// Reassigning `exports` breaks the link, so this function is NOT exported.
+exports = function lost() {};
+
+const math = require(&#x27;./ex2-math&#x27;);
+const greet = require(&#x27;./ex2-greet&#x27;);
+
+console.log(&#x27;exports.add works:&#x27;, math.add(2, 3));
+console.log(&#x27;after &quot;exports = ...&quot; the module is still:&#x27;, typeof math, Object.keys(math));
+console.log(&#x27;module.exports = fn works:&#x27;, greet(&#x27;Node&#x27;));</code></pre>
+        </figure>
+        <figure class="diff-side good run">
+          <figcaption>Output <code>terminal</code></figcaption>
+          <pre tabindex="0"><code>$ node ex2-exports.js
+exports.add works: 5
+after &quot;exports = ...&quot; the module is still: object [ &#x27;add&#x27; ]
+module.exports = fn works: Hello, Node!</code></pre>
+        </figure>
+      </div>
+      <p><strong>Result:</strong> the reassigned function never leaves the file.</p>
+    </article>
+    <article class="card fix">
+      <header class="fix-head">
+        <span class="fix-num">N5</span>
+        <h3>Study guide exercise 3: list files and sizes</h3>
+        <span class="fix-audit">ex3-list-files.js</span>
+      </header>
+      <p><strong>Goal:</strong> a script that prints the name and size of every file in the current directory.</p>
+      <div class="diff">
+        <figure class="diff-side code">
+          <figcaption>Code <code>ex3-list-files.js</code></figcaption>
+          <pre tabindex="0"><code>// Exercise 3: print the name and size of every file in the current directory.
+const fs = require(&#x27;fs/promises&#x27;);
+
+async function listFiles(directory = &#x27;.&#x27;) {
+  const entries = await fs.readdir(directory, { withFileTypes: true });
+  for (const entry of entries) {
+    if (!entry.isFile()) continue; // skip folders
+    const { size } = await fs.stat(`${directory}/${entry.name}`);
+    console.log(`${entry.name}: ${size} bytes`);
+  }
+}
+
+listFiles().catch((err) =&gt; {
+  console.error(err.message);
+  process.exitCode = 1;
+});</code></pre>
+        </figure>
+        <figure class="diff-side good run">
+          <figcaption>Output <code>terminal</code></figcaption>
+          <pre tabindex="0"><code>$ node ex3-list-files.js
+ex1-sync-vs-async.js: 556 bytes
+ex2-exports.js: 275 bytes
+ex2-greet.js: 106 bytes
+ex2-math.js: 252 bytes
+ex3-list-files.js: 524 bytes
+notes.txt: 39 bytes</code></pre>
+        </figure>
+      </div>
+      <p><strong>Result:</strong> folders are skipped and each file is listed with its size.</p>
+    </article>
+    <article class="card fix">
+      <header class="fix-head">
+        <span class="fix-num">N6</span>
+        <h3>Study guide exercise 4: ignoring node_modules</h3>
+        <span class="fix-audit">.gitignore</span>
+      </header>
+      <p><strong>Question:</strong> why should <code>node_modules</code> be in <code>.gitignore</code>?</p>
+      <p><strong>Answer:</strong> It is large, and <code>npm install</code> can rebuild it from <code>package.json</code>, so committing it only makes the repository heavy and slow to clone.</p>
+      <div class="diff">
+        <figure class="diff-side code">
+          <figcaption>Code <code>.gitignore</code></figcaption>
+          <pre tabindex="0"><code>node_modules/
+.env
+grades/grades.json</code></pre>
+        </figure>
+        <figure class="diff-side good run">
+          <figcaption>Output <code>terminal</code></figcaption>
+          <pre tabindex="0"><code>$ cat .gitignore
+node_modules/
+.env
+grades/grades.json
+
+$ git check-ignore -v node_modules/express/package.json
+.gitignore:1:node_modules/	node_modules/express/package.json
+
+$ du -sh node_modules
+3.7M	node_modules</code></pre>
+        </figure>
+      </div>
+      <p><strong>Result:</strong> Git confirms that the rule on line 1 ignores the folder.</p>
     </article>
   </main>
   <script src="frames.js" defer></script>
