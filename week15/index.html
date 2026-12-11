@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f6f1e7">
+  <title>Week 15 | Express and the capstone</title>
+  <link rel="preload" href="../assets/fonts/BricolageGrotesque.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/IBMPlexSans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/frame.css">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true">WP</span>Web Programming</a>
+    <div class="crumbs" role="navigation" aria-label="Breadcrumb">
+      <span aria-current="page">Week 15</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="page-head">
+      <p class="eyebrow">K0126002 &middot; Week 15 &middot; REST APIs</p>
+      <h1>Express &amp; the <span class="marker">capstone</span></h1>
+      <p class="intro">The capstone project, the Courses API challenge, the in-class mini API and the study-guide exercises.</p>
+    </div>
+
+    <h2 class="section-title">Capstone project</h2>
+    <div>
+      <article class="card">
+        <h3>Full-stack portfolio</h3>
+        <p>A React frontend with React Router (Home, About, Projects, Contact and project pages) and my own Express API. The projects are loaded and filtered by the server, and the contact form is validated and saved there. Responsive, with tests for the API and a README with screenshots.</p>
+        <img class="shot" src="img/capstone.webp" width="1100" height="800" loading="lazy" alt="Home page of the capstone portfolio showing seven featured projects and the number of messages received">
+        <div class="actions"><a class="btn alt" href="https://github.com/rahimjonkomiljonov/webpro-capstone" target="_blank" rel="noopener noreferrer">Repository<span class="visually-hidden"> (opens in a new tab)</span></a></div>
+      </article>
+    </div>
+
+    <h2 class="section-title">Practice: Express</h2>
+    <p>The code is copied from the files and the output is what the servers answered to real requests. All of it, with tests, is in <a href="https://github.com/rahimjonkomiljonov/webpro-node-express">the repository</a>.</p>
+    <article class="card fix">
+      <header class="fix-head">
+        <span class="fix-num">E1</span>
+        <h3>Practice challenge: Courses REST API</h3>
+        <span class="fix-audit">server.js</span>
+      </header>
+      <p><strong>Goal:</strong> an Express API for courses: list (with <code>?dept=CS</code>), get one by code, create (code, name and credits required), update with PATCH and delete. Bonus: a logger that prints method, URL and response time.</p>
+      <div class="diff">
+        <figure class="diff-side code">
+          <figcaption>Code <code>server.js</code></figcaption>
+          <pre tabindex="0"><code>// Practice challenge: a Courses REST API.
+//   GET    /api/courses            all courses (optional ?dept=CS)
+//   GET    /api/courses/:code      one course
+//   POST   /api/courses            create (code, name, credits required)
+//   PATCH  /api/courses/:code      change some fields
+//   DELETE /api/courses/:code      delete
+//   Bonus: a logger that prints method, url and response time for every request.
+const express = require(&#x27;express&#x27;);
+const cors = require(&#x27;cors&#x27;);
+
+function logger(req, res, next) {
+  const start = process.hrtime.bigint();
+  // &quot;finish&quot; fires when the response has been sent, so the time covers the whole request
+  res.on(&#x27;finish&#x27;, () =&gt; {
+    const ms = Number(process.hrtime.bigint() - start) / 1e6;
+    console.log(`${req.method} ${req.originalUrl} ${res.statusCode} ${ms.toFixed(1)} ms`);
+  });
+  next();
+}
+
+const FIELDS = [&#x27;name&#x27;, &#x27;credits&#x27;, &#x27;dept&#x27;, &#x27;instructor&#x27;];
+
+// returns a list of problems; empty means the values are fine
+function problems(body) {
+  const found = [];
+  if (&#x27;name&#x27; in body &amp;&amp; (typeof body.name !== &#x27;string&#x27; || !body.name.trim())) found.push(&#x27;name must be a non-empty text&#x27;);
+  if (&#x27;credits&#x27; in body &amp;&amp; !(Number.isInteger(body.credits) &amp;&amp; body.credits &gt; 0)) found.push(&#x27;credits must be a whole number above 0&#x27;);
+  for (const key of [&#x27;dept&#x27;, &#x27;instructor&#x27;]) {
+    if (key in body &amp;&amp; typeof body[key] !== &#x27;string&#x27;) found.push(`${key} must be text`);
+  }
+  return found;
+}
+
+// a function, so every test starts with fresh data
+function createApp({ log = true } = {}) {
+  const app = express();
+  let courses = [
+    { code: &#x27;CS101&#x27;, name: &#x27;Introduction to Computer Science&#x27;, credits: 3, dept: &#x27;CS&#x27;, instructor: &#x27;Dr. Toshpulatov&#x27; },
+    { code: &#x27;CS201&#x27;, name: &#x27;Data Structures&#x27;, credits: 3, dept: &#x27;CS&#x27;, instructor: &#x27;Dr. Park&#x27; },
+    { code: &#x27;MA101&#x27;, name: &#x27;Calculus&#x27;, credits: 4, dept: &#x27;MATH&#x27;, instructor: &#x27;Dr. Lee&#x27; },
+  ];
+  const find = (code) =&gt; courses.find((c) =&gt; c.code.toLowerCase() === code.toLowerCase());
+
+  if (log) app.use(logger);
+  app.use(cors());
+  app.use(express.json()); // must come before the routes that read req.body
+
+  app.get(&#x27;/api/courses&#x27;, (req, res) =&gt; {
+    const { dept } = req.query;
+    const list = dept ? courses.filter((c) =&gt; c.dept.toLowerCase() === String(dept).toLowerCase()) : courses;
+    res.json(list);
+  });
+
+  app.get(&#x27;/api/courses/:code&#x27;, (req, res) =&gt; {
+    const course = find(req.params.code);
+    if (!course) return res.status(404).json({ error: &#x27;Course not found&#x27; });
+    res.json(course);
+  });
+
+  app.post(&#x27;/api/courses&#x27;, (req, res) =&gt; {
+    const body = req.body || {};
+    const missing = [&#x27;code&#x27;, &#x27;name&#x27;, &#x27;credits&#x27;].filter((k) =&gt; body[k] === undefined || body[k] === &#x27;&#x27;);
+    if (missing.length) return res.status(400).json({ error: `Missing: ${missing.join(&#x27;, &#x27;)}` });
+    const bad = problems(body);
+    if (typeof body.code !== &#x27;string&#x27;) bad.push(&#x27;code must be text&#x27;);
+    if (bad.length) return res.status(400).json({ error: bad.join(&#x27;; &#x27;) });
+    if (find(body.code)) return res.status(409).json({ error: `Course ${body.code} already exists` });
+
+    const course = { code: body.code, name: body.name, credits: body.credits, dept: body.dept || &#x27;&#x27;, instructor: body.instructor || &#x27;&#x27; };
+    courses.push(course);
+    res.status(201).location(`/api/courses/${encodeURIComponent(course.code)}`).json(course);
+  });
+
+  app.patch(&#x27;/api/courses/:code&#x27;, (req, res) =&gt; {
+    const course = find(req.params.code);
+    if (!course) return res.status(404).json({ error: &#x27;Course not found&#x27; });
+    const body = req.body || {};
+    const bad = problems(body);
+    if (bad.length) return res.status(400).json({ error: bad.join(&#x27;; &#x27;) });
+    // only known fields are copied, and the code itself cannot be changed
+    for (const key of FIELDS) if (key in body) course[key] = body[key];
+    res.json(course);
+  });
+
+  app.delete(&#x27;/api/courses/:code&#x27;, (req, res) =&gt; {
+    const course = find(req.params.code);
+    if (!course) return res.status(404).json({ error: &#x27;Course not found&#x27; });
+    courses = courses.filter((c) =&gt; c !== course);
+    res.status(204).end();
+  });
+
+  app.use((req, res) =&gt; res.status(404).json({ error: &#x27;Route not found&#x27; }));
+  // four arguments make this the error handler (for example: a body that is not valid JSON)
+  app.use((err, req, res, next) =&gt; res.status(err.status || 500).json({ error: err.status ? &#x27;Invalid request body&#x27; : &#x27;Server error&#x27; }));
+
+  return app;
+}
+
+if (require.main === module) {
+  const PORT = process.env.PORT || 3000;
+  createApp().listen(PORT, () =&gt; console.log(`Courses API on http://localhost:${PORT}`));
+}
+
+module.exports = { createApp };</code></pre>
+        </figure>
+        <figure class="diff-side good run lines">
+          <figcaption>Output <code>terminal</code></figcaption>
+          <pre tabindex="0"><code>$ curl -i &#x27;http://localhost:3102/api/courses?dept=CS&#x27;
+HTTP/1.1 200 OK
+[{&quot;code&quot;:&quot;CS101&quot;,&quot;name&quot;:&quot;Introduction to Computer Science&quot;,&quot;credits&quot;:3,&quot;dept&quot;:&quot;CS&quot;,&quot;instructor&quot;:&quot;Dr. Toshpulatov&quot;},{&quot;code&quot;:&quot;CS201&quot;,&quot;name&quot;:&quot;Data Structures&quot;,&quot;credits&quot;:3,&quot;dept&quot;:&quot;CS&quot;,&quot;instructor&quot;:&quot;Dr. Park&quot;}]
+
+$ curl -i http://localhost:3102/api/courses/CS101
+HTTP/1.1 200 OK
+{&quot;code&quot;:&quot;CS101&quot;,&quot;name&quot;:&quot;Introduction to Computer Science&quot;,&quot;credits&quot;:3,&quot;dept&quot;:&quot;CS&quot;,&quot;instructor&quot;:&quot;Dr. Toshpulatov&quot;}
+
+$ curl -i -X POST http://localhost:3102/api/courses -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;code&quot;:&quot;CS301&quot;,&quot;name&quot;:&quot;Web Programming&quot;}&#x27;
+HTTP/1.1 400 Bad Request
+{&quot;error&quot;:&quot;Missing: credits&quot;}
+
+$ curl -i -X POST http://localhost:3102/api/courses -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;code&quot;:&quot;CS301&quot;,&quot;name&quot;:&quot;Web Programming&quot;,&quot;credits&quot;:3,&quot;dept&quot;:&quot;CS&quot;}&#x27;
+HTTP/1.1 201 Created
+{&quot;code&quot;:&quot;CS301&quot;,&quot;name&quot;:&quot;Web Programming&quot;,&quot;credits&quot;:3,&quot;dept&quot;:&quot;CS&quot;,&quot;instructor&quot;:&quot;&quot;}
+
+$ curl -i -X PATCH http://localhost:3102/api/courses/CS301 -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;credits&quot;:4}&#x27;
+HTTP/1.1 200 OK
+{&quot;code&quot;:&quot;CS301&quot;,&quot;name&quot;:&quot;Web Programming&quot;,&quot;credits&quot;:4,&quot;dept&quot;:&quot;CS&quot;,&quot;instructor&quot;:&quot;&quot;}
+
+$ curl -i -X DELETE http://localhost:3102/api/courses/CS301
+HTTP/1.1 204 No Content
+
+$ curl -i http://localhost:3102/api/courses/CS301
+HTTP/1.1 404 Not Found
+{&quot;error&quot;:&quot;Course not found&quot;}
+
+# what the server printed (the bonus logger)
+Courses API on http://localhost:3102
+GET /api/courses 200 3.5 ms
+GET /api/courses?dept=CS 200 0.5 ms
+GET /api/courses/CS101 200 0.5 ms
+POST /api/courses 400 6.3 ms
+POST /api/courses 201 0.7 ms
+PATCH /api/courses/CS301 200 0.6 ms
+DELETE /api/courses/CS301 204 0.3 ms
+GET /api/courses/CS301 404 0.3 ms</code></pre>
+        </figure>
+      </div>
+      <p><strong>Result:</strong> each request returns the right status: 200, 400 for missing credits, 201, 204 and 404. The logger line appears for every request.</p>
+    </article>
+    <article class="card fix">
+      <header class="fix-head">
+        <span class="fix-num">E2</span>
+        <h3>In class: the full mini REST API</h3>
+        <span class="fix-audit">server.js</span>
+      </header>
+      <p><strong>Goal:</strong> put the whole pipeline together: dotenv, CORS, <code>express.json()</code>, routes and an error handler.</p>
+      <div class="diff">
+        <figure class="diff-side code">
+          <figcaption>Code <code>server.js</code></figcaption>
+          <pre tabindex="0"><code>// In class: the full mini REST API (dotenv -&gt; cors -&gt; json -&gt; routes -&gt; error handler).
+require(&#x27;dotenv&#x27;).config({ quiet: true });
+const express = require(&#x27;express&#x27;);
+const cors = require(&#x27;cors&#x27;);
+
+function createApp() {
+  const app = express();
+  app.use(cors());
+  app.use(express.json());
+
+  // in-memory data store
+  let items = [];
+  let nextId = 1;
+
+  app.get(&#x27;/api/items&#x27;, (req, res) =&gt; res.json(items));
+
+  app.post(&#x27;/api/items&#x27;, (req, res) =&gt; {
+    // id comes last, so a client cannot choose its own id
+    const item = { ...req.body, id: nextId++ };
+    items.push(item);
+    res.status(201).json(item);
+  });
+
+  app.delete(&#x27;/api/items/:id&#x27;, (req, res) =&gt; {
+    items = items.filter((i) =&gt; i.id !== Number(req.params.id));
+    res.status(204).send();
+  });
+
+  app.use((err, req, res, next) =&gt; res.status(err.status || 500).json({ error: err.message }));
+  return app;
+}
+
+if (require.main === module) {
+  const PORT = process.env.PORT || 3000;
+  createApp().listen(PORT, () =&gt; console.log(`API on port ${PORT}`));
+}
+
+module.exports = { createApp };</code></pre>
+        </figure>
+        <figure class="diff-side good run lines">
+          <figcaption>Output <code>terminal</code></figcaption>
+          <pre tabindex="0"><code>$ curl -i -X POST http://localhost:3103/api/items -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;name&quot;:&quot;Notebook&quot;}&#x27;
+HTTP/1.1 201 Created
+{&quot;name&quot;:&quot;Notebook&quot;,&quot;id&quot;:1}
+
+$ curl -i http://localhost:3103/api/items
+HTTP/1.1 200 OK
+[{&quot;name&quot;:&quot;Notebook&quot;,&quot;id&quot;:1}]
+
+$ curl -i -X DELETE http://localhost:3103/api/items/1
+HTTP/1.1 204 No Content
+
+$ curl -i http://localhost:3103/api/items
+HTTP/1.1 200 OK
+[]</code></pre>
+        </figure>
+      </div>
+      <p><strong>Result:</strong> an item is created, listed and deleted.</p>
+    </article>
+    <article class="card fix">
+      <header class="fix-head">
+        <span class="fix-num">E3</span>
+        <h3>Study guide exercise 1: forgetting next()</h3>
+        <span class="fix-audit">server.js</span>
+      </header>
+      <p><strong>Question:</strong> what happens if you forget to call <code>next()</code> in a middleware?</p>
+      <p><strong>Answer:</strong> If it also sends no response, the request hangs: Express never reaches the next handler and the client keeps waiting. A middleware must either call <code>next()</code> or end the response.</p>
+      <div class="diff">
+        <figure class="diff-side code">
+          <figcaption>Code <code>server.js</code></figcaption>
+          <pre tabindex="0"><code>// Express study-guide exercises 1 to 4 in one small server.
+const express = require(&#x27;express&#x27;);
+
+function createApp() {
+  const app = express();
+
+  // Exercise 4: order matters. This route is registered BEFORE express.json(),
+  // so it cannot see the body.
+  app.post(&#x27;/ex4/too-early&#x27;, (req, res) =&gt; res.json({ body: req.body ?? &#x27;undefined&#x27; }));
+  app.use(express.json());
+  app.post(&#x27;/ex4/after&#x27;, (req, res) =&gt; res.json({ body: req.body }));
+
+  // Exercise 1: what happens without next()? This middleware either calls next()
+  // or sends a response itself. Doing neither would leave the request hanging.
+  const gate = (req, res, next) =&gt; {
+    if (req.query.stop) return res.status(403).json({ error: &#x27;stopped by the middleware&#x27; });
+    next();
+  };
+  app.get(&#x27;/ex1&#x27;, gate, (req, res) =&gt; res.json({ message: &#x27;next() was called, so the route ran&#x27; }));
+
+  // Exercise 2: create a user; 400 without name or email, otherwise 201
+  const users = [];
+  app.post(&#x27;/api/users&#x27;, (req, res) =&gt; {
+    const { name, email } = req.body || {};
+    if (!name || !email) return res.status(400).json({ error: &#x27;name and email are required&#x27; });
+    const user = { id: users.length + 1, name, email };
+    users.push(user);
+    res.status(201).json(user);
+  });
+
+  // Exercise 3: req.params, req.query and req.body side by side
+  app.post(&#x27;/ex3/users/:id&#x27;, (req, res) =&gt; res.json({ params: req.params, query: req.query, body: req.body }));
+
+  return app;
+}
+
+if (require.main === module) {
+  const PORT = process.env.PORT || 3000;
+  createApp().listen(PORT, () =&gt; console.log(`Exercises on http://localhost:${PORT}`));
+}
+
+module.exports = { createApp };</code></pre>
+        </figure>
+        <figure class="diff-side good run lines">
+          <figcaption>Output <code>terminal</code></figcaption>
+          <pre tabindex="0"><code>$ curl -i http://localhost:3104/ex1
+HTTP/1.1 200 OK
+{&quot;message&quot;:&quot;next() was called, so the route ran&quot;}
+
+$ curl -i &#x27;http://localhost:3104/ex1?stop=1&#x27;
+HTTP/1.1 403 Forbidden
+{&quot;error&quot;:&quot;stopped by the middleware&quot;}</code></pre>
+        </figure>
+      </div>
+      <p><strong>Result:</strong> with <code>next()</code> the route answers; with <code>?stop=1</code> the middleware ends the response itself.</p>
+    </article>
+    <article class="card fix">
+      <header class="fix-head">
+        <span class="fix-num">E4</span>
+        <h3>Study guide exercise 2: create a user</h3>
+        <span class="fix-audit">server.js</span>
+      </header>
+      <p><strong>Goal:</strong> a route that returns 400 if name or email is missing, otherwise 201 with the new user.</p>
+      <div class="diff">
+        <figure class="diff-side code">
+          <figcaption>Code <code>server.js</code></figcaption>
+          <pre tabindex="0"><code>// Express study-guide exercises 1 to 4 in one small server.
+const express = require(&#x27;express&#x27;);
+
+function createApp() {
+  const app = express();
+
+  // Exercise 4: order matters. This route is registered BEFORE express.json(),
+  // so it cannot see the body.
+  app.post(&#x27;/ex4/too-early&#x27;, (req, res) =&gt; res.json({ body: req.body ?? &#x27;undefined&#x27; }));
+  app.use(express.json());
+  app.post(&#x27;/ex4/after&#x27;, (req, res) =&gt; res.json({ body: req.body }));
+
+  // Exercise 1: what happens without next()? This middleware either calls next()
+  // or sends a response itself. Doing neither would leave the request hanging.
+  const gate = (req, res, next) =&gt; {
+    if (req.query.stop) return res.status(403).json({ error: &#x27;stopped by the middleware&#x27; });
+    next();
+  };
+  app.get(&#x27;/ex1&#x27;, gate, (req, res) =&gt; res.json({ message: &#x27;next() was called, so the route ran&#x27; }));
+
+  // Exercise 2: create a user; 400 without name or email, otherwise 201
+  const users = [];
+  app.post(&#x27;/api/users&#x27;, (req, res) =&gt; {
+    const { name, email } = req.body || {};
+    if (!name || !email) return res.status(400).json({ error: &#x27;name and email are required&#x27; });
+    const user = { id: users.length + 1, name, email };
+    users.push(user);
+    res.status(201).json(user);
+  });
+
+  // Exercise 3: req.params, req.query and req.body side by side
+  app.post(&#x27;/ex3/users/:id&#x27;, (req, res) =&gt; res.json({ params: req.params, query: req.query, body: req.body }));
+
+  return app;
+}
+
+if (require.main === module) {
+  const PORT = process.env.PORT || 3000;
+  createApp().listen(PORT, () =&gt; console.log(`Exercises on http://localhost:${PORT}`));
+}
+
+module.exports = { createApp };</code></pre>
+        </figure>
+        <figure class="diff-side good run lines">
+          <figcaption>Output <code>terminal</code></figcaption>
+          <pre tabindex="0"><code>$ curl -i -X POST http://localhost:3104/api/users -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;name&quot;:&quot;Kim&quot;}&#x27;
+HTTP/1.1 400 Bad Request
+{&quot;error&quot;:&quot;name and email are required&quot;}
+
+$ curl -i -X POST http://localhost:3104/api/users -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;name&quot;:&quot;Kim&quot;,&quot;email&quot;:&quot;kim@example.com&quot;}&#x27;
+HTTP/1.1 201 Created
+{&quot;id&quot;:1,&quot;name&quot;:&quot;Kim&quot;,&quot;email&quot;:&quot;kim@example.com&quot;}</code></pre>
+        </figure>
+      </div>
+      <p><strong>Result:</strong> the first request lacks an email and gets 400; the second gets 201.</p>
+    </article>
+    <article class="card fix">
+      <header class="fix-head">
+        <span class="fix-num">E5</span>
+        <h3>Study guide exercise 3: params, query and body</h3>
+        <span class="fix-audit">server.js</span>
+      </header>
+      <p><strong>Question:</strong> what is the difference between <code>req.params</code>, <code>req.query</code> and <code>req.body</code>?</p>
+      <p><strong>Answer:</strong> <code>params</code> are the <code>:name</code> parts of the path, <code>query</code> is what follows <code>?</code>, and <code>body</code> is the data sent with the request, which needs <code>express.json()</code>.</p>
+      <div class="diff">
+        <figure class="diff-side code">
+          <figcaption>Code <code>server.js</code></figcaption>
+          <pre tabindex="0"><code>// Express study-guide exercises 1 to 4 in one small server.
+const express = require(&#x27;express&#x27;);
+
+function createApp() {
+  const app = express();
+
+  // Exercise 4: order matters. This route is registered BEFORE express.json(),
+  // so it cannot see the body.
+  app.post(&#x27;/ex4/too-early&#x27;, (req, res) =&gt; res.json({ body: req.body ?? &#x27;undefined&#x27; }));
+  app.use(express.json());
+  app.post(&#x27;/ex4/after&#x27;, (req, res) =&gt; res.json({ body: req.body }));
+
+  // Exercise 1: what happens without next()? This middleware either calls next()
+  // or sends a response itself. Doing neither would leave the request hanging.
+  const gate = (req, res, next) =&gt; {
+    if (req.query.stop) return res.status(403).json({ error: &#x27;stopped by the middleware&#x27; });
+    next();
+  };
+  app.get(&#x27;/ex1&#x27;, gate, (req, res) =&gt; res.json({ message: &#x27;next() was called, so the route ran&#x27; }));
+
+  // Exercise 2: create a user; 400 without name or email, otherwise 201
+  const users = [];
+  app.post(&#x27;/api/users&#x27;, (req, res) =&gt; {
+    const { name, email } = req.body || {};
+    if (!name || !email) return res.status(400).json({ error: &#x27;name and email are required&#x27; });
+    const user = { id: users.length + 1, name, email };
+    users.push(user);
+    res.status(201).json(user);
+  });
+
+  // Exercise 3: req.params, req.query and req.body side by side
+  app.post(&#x27;/ex3/users/:id&#x27;, (req, res) =&gt; res.json({ params: req.params, query: req.query, body: req.body }));
+
+  return app;
+}
+
+if (require.main === module) {
+  const PORT = process.env.PORT || 3000;
+  createApp().listen(PORT, () =&gt; console.log(`Exercises on http://localhost:${PORT}`));
+}
+
+module.exports = { createApp };</code></pre>
+        </figure>
+        <figure class="diff-side good run lines">
+          <figcaption>Output <code>terminal</code></figcaption>
+          <pre tabindex="0"><code>$ curl -i -X POST &#x27;http://localhost:3104/ex3/users/42?page=2&#x27; -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;name&quot;:&quot;Kim&quot;}&#x27;
+HTTP/1.1 200 OK
+{&quot;params&quot;:{&quot;id&quot;:&quot;42&quot;},&quot;query&quot;:{&quot;page&quot;:&quot;2&quot;},&quot;body&quot;:{&quot;name&quot;:&quot;Kim&quot;}}</code></pre>
+        </figure>
+      </div>
+      <p><strong>Result:</strong> one request fills all three. Both URL values arrive as strings.</p>
+    </article>
+    <article class="card fix">
+      <header class="fix-head">
+        <span class="fix-num">E6</span>
+        <h3>Study guide exercise 4: the order of express.json()</h3>
+        <span class="fix-audit">server.js</span>
+      </header>
+      <p><strong>Question:</strong> why does the order of <code>app.use(express.json())</code> matter?</p>
+      <p><strong>Answer:</strong> Middleware runs in the order it is added. A route added before <code>express.json()</code> sees no body.</p>
+      <div class="diff">
+        <figure class="diff-side code">
+          <figcaption>Code <code>server.js</code></figcaption>
+          <pre tabindex="0"><code>// Express study-guide exercises 1 to 4 in one small server.
+const express = require(&#x27;express&#x27;);
+
+function createApp() {
+  const app = express();
+
+  // Exercise 4: order matters. This route is registered BEFORE express.json(),
+  // so it cannot see the body.
+  app.post(&#x27;/ex4/too-early&#x27;, (req, res) =&gt; res.json({ body: req.body ?? &#x27;undefined&#x27; }));
+  app.use(express.json());
+  app.post(&#x27;/ex4/after&#x27;, (req, res) =&gt; res.json({ body: req.body }));
+
+  // Exercise 1: what happens without next()? This middleware either calls next()
+  // or sends a response itself. Doing neither would leave the request hanging.
+  const gate = (req, res, next) =&gt; {
+    if (req.query.stop) return res.status(403).json({ error: &#x27;stopped by the middleware&#x27; });
+    next();
+  };
+  app.get(&#x27;/ex1&#x27;, gate, (req, res) =&gt; res.json({ message: &#x27;next() was called, so the route ran&#x27; }));
+
+  // Exercise 2: create a user; 400 without name or email, otherwise 201
+  const users = [];
+  app.post(&#x27;/api/users&#x27;, (req, res) =&gt; {
+    const { name, email } = req.body || {};
+    if (!name || !email) return res.status(400).json({ error: &#x27;name and email are required&#x27; });
+    const user = { id: users.length + 1, name, email };
+    users.push(user);
+    res.status(201).json(user);
+  });
+
+  // Exercise 3: req.params, req.query and req.body side by side
+  app.post(&#x27;/ex3/users/:id&#x27;, (req, res) =&gt; res.json({ params: req.params, query: req.query, body: req.body }));
+
+  return app;
+}
+
+if (require.main === module) {
+  const PORT = process.env.PORT || 3000;
+  createApp().listen(PORT, () =&gt; console.log(`Exercises on http://localhost:${PORT}`));
+}
+
+module.exports = { createApp };</code></pre>
+        </figure>
+        <figure class="diff-side good run lines">
+          <figcaption>Output <code>terminal</code></figcaption>
+          <pre tabindex="0"><code>$ curl -i -X POST http://localhost:3104/ex4/too-early -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;a&quot;:1}&#x27;
+HTTP/1.1 200 OK
+{&quot;body&quot;:&quot;undefined&quot;}
+
+$ curl -i -X POST http://localhost:3104/ex4/after -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;a&quot;:1}&#x27;
+HTTP/1.1 200 OK
+{&quot;body&quot;:{&quot;a&quot;:1}}</code></pre>
+        </figure>
+      </div>
+      <p><strong>Result:</strong> the same body is <code>undefined</code> in the early route and parsed in the later one.</p>
+    </article>
+  </main>
+  <script src="../site-nav.js" defer></script>
+</body>
+</html>

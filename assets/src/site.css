@@ -146,7 +146,7 @@ main > h2:not(.section-title) { margin: 44px 0 14px; }
 .tile.inverse h2, .tile.inverse .tile-go { color: var(--paper); }
 .tile.inverse p { color: #d8d0bd; }
 .tile.inverse { box-shadow: 4px 4px 0 var(--accent); }
-.tile.wide { grid-column: 1 / -1; min-height: 0; }
+.tile.wide { grid-column: span 2; min-height: 0; }
 .tile.inverse:hover { box-shadow: 6px 6px 0 var(--accent); }
 @media (max-width: 760px) { .tile-grid { grid-template-columns: 1fr; } .tile { min-height: 0; } .tile.wide { grid-column: auto; } }
 @media (min-width: 761px) and (max-width: 960px) { .tile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -309,3 +309,10 @@ figcaption { margin-top: 8px; color: var(--muted); font: 500 0.82rem/1.4 var(--f
 
 /* long routes and other code inside a card's text may wrap */
 .card.fix p code { overflow-wrap: anywhere; }
+
+/* terminal output beside the code (Node.js and Express pages) */
+.diff-side.run pre { max-height: 560px; overflow: auto; }
+.shot { display: block; width: 100%; max-width: 640px; height: auto; margin: 6px 0 14px; border: var(--stroke); border-radius: var(--radius); }
+@media (min-width: 761px) and (max-width: 960px) { .tile.wide { grid-column: auto; } }
+/* long curl commands and JSON wrap; tables keep their shape */
+.diff-side.run.lines pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
